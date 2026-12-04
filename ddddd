@@ -29,7 +29,7 @@ local CONFIG = {
     MIN_CAR_FLY_SPEED = 1,
     MAX_CAR_FLY_SPEED = 25,
     DEFAULT_DELETE_STRUCT_KEY = Enum.KeyCode.G,
-    DELETE_RAY_RANGE = 180,
+    DELETE_RAY_RANGE = 220,
     DEFAULT_FOV = 90,
     MIN_FOV = 0,
     MAX_FOV = 360,
@@ -385,6 +385,17 @@ function UI.build(logoAsset, state)
         Parent = c.gui,
     })
 
+    c.selectHighlight = UI.new("Highlight", {
+        Name = "DeleteTargetHighlight",
+        FillColor = T.red,
+        OutlineColor = T.red,
+        FillTransparency = 0.35,
+        OutlineTransparency = 0,
+        DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+        Enabled = false,
+        Parent = c.espFolder,
+    })
+
     c.fovCircle = UI.new("Frame", {
         Name = "FovCircle",
         Size = UDim2.new(0, CONFIG.DEFAULT_FOV * 2, 0, CONFIG.DEFAULT_FOV * 2),
@@ -667,7 +678,6 @@ function UI.build(logoAsset, state)
         " st"
     )
 
-    -- Car Fly Switch (Active / Disabled) above Car Fly Key + Car Fly Speed slider
     c.carFlySwitchBtn = UI.new("TextButton", {
         Size = UDim2.new(1, -24, 0, 28),
         Position = UDim2.new(0.5, 0, 0, 226),
@@ -779,7 +789,6 @@ function UI.build(logoAsset, state)
         " / " .. tostring(CONFIG.MAX_CAR_FLY_SPEED)
     )
 
-    -- Hold key to delete structures
     c.deleteStructBtn = UI.new("TextButton", {
         Size = UDim2.new(1, -24, 0, 28),
         Position = UDim2.new(0.5, 0, 0, 338),
@@ -800,7 +809,7 @@ function UI.build(logoAsset, state)
         Position = UDim2.new(0.5, 0, 0, 0),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Delete Structures (Hold): " .. getInputLabel(CONFIG.DEFAULT_DELETE_STRUCT_KEY),
+        Text = "Select & Delete Key: " .. getInputLabel(CONFIG.DEFAULT_DELETE_STRUCT_KEY),
         TextColor3 = T.white,
         TextTransparency = 1,
         Font = Enum.Font.GothamSemibold,
@@ -823,7 +832,7 @@ function UI.build(logoAsset, state)
         Position = UDim2.new(0.5, 0, 0, 374),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Car Fly: E Up / Q Down • Hold Key to Delete Props",
+        Text = "Hold Key: Red Preview • Release: Delete Selected",
         TextColor3 = T.muted,
         TextTransparency = 1,
         Font = Enum.Font.GothamMedium,
@@ -969,6 +978,7 @@ function Menu.new()
         carFlyHeld = false,
         deleteStructKey = CONFIG.DEFAULT_DELETE_STRUCT_KEY,
         deleteStructHeld = false,
+        hoveredStructureTarget = nil,
         fov = CONFIG.DEFAULT_FOV,
         fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
         smooth = CONFIG.DEFAULT_SMOOTH,
@@ -1215,10 +1225,50 @@ function Menu.new()
         return false
     end
 
-    function self.stepDeleteStructures()
-        if not self.deleteStructHeld or self.listeningFor or self.activeSlider then return end
+    function self.resolveDeletableTarget(hitPart)
+        if not hitPart or self.isProtectedFromDelete(hitPart) then
+            return nil
+        end
+
+        local target = hitPart
+        local ancestorModel = hitPart:FindFirstAncestorOfClass("Model")
+        if ancestorModel and ancestorModel ~= workspace and not self.isProtectedFromDelete(ancestorModel) then
+            if not ancestorModel:FindFirstChildOfClass("Humanoid") then
+                target = ancestorModel
+            end
+        end
+
+        if self.isProtectedFromDelete(target) then
+            return nil
+        end
+        return target
+    end
+
+    function self.setHighlightedStructure(target)
+        self.hoveredStructureTarget = target
+        local hl = self.ui and self.ui.selectHighlight
+        if not hl then return end
+        if target and target.Parent then
+            hl.Adornee = target
+            hl.Enabled = true
+        else
+            self.hoveredStructureTarget = nil
+            hl.Adornee = nil
+            hl.Enabled = false
+        end
+    end
+
+    function self.updateStructureHighlight()
+        if not self.deleteStructHeld or self.listeningFor or self.activeSlider then
+            self.setHighlightedStructure(nil)
+            return
+        end
+
         local camera = workspace and workspace.CurrentCamera
-        if not camera or not workspace then return end
+        if not camera or not workspace then
+            self.setHighlightedStructure(nil)
+            return
+        end
 
         local mousePos = UserInputService and UserInputService:GetMouseLocation()
             or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
@@ -1244,24 +1294,28 @@ function Menu.new()
             return workspace:Raycast(origin, direction, params)
         end)
 
-        if not ok or not result or not result.Instance then return end
-        local hitPart = result.Instance
-        if self.isProtectedFromDelete(hitPart) then return end
-
-        -- Si pertenece a un modelo/estructura que no es un personaje de jugador ni terreno, eliminar la parte o el modelo contenedor
-        local targetToRemove = hitPart
-        local ancestorModel = hitPart:FindFirstAncestorOfClass("Model")
-        if ancestorModel and ancestorModel ~= workspace and not self.isProtectedFromDelete(ancestorModel) then
-            -- Solo eliminar el modelo completo si no contiene un Humanoid (para no borrar vehículos o NPCs con vida si no corresponde)
-            if not ancestorModel:FindFirstChildOfClass("Humanoid") then
-                targetToRemove = ancestorModel
-            end
+        if not ok or not result or not result.Instance then
+            self.setHighlightedStructure(nil)
+            return
         end
 
-        if not self.isProtectedFromDelete(targetToRemove) then
-            pcall(function()
-                targetToRemove:Destroy()
-            end)
+        local candidate = self.resolveDeletableTarget(result.Instance)
+        self.setHighlightedStructure(candidate)
+    end
+
+    function self.confirmDeleteHighlightedStructure()
+        local target = self.hoveredStructureTarget
+        self.setHighlightedStructure(nil)
+        if not target or not target.Parent or self.isProtectedFromDelete(target) then
+            return
+        end
+
+        local targetName = target.Name
+        local ok = pcall(function()
+            target:Destroy()
+        end)
+        if ok then
+            self.notify("Structure Deleted", "Removed: " .. tostring(targetName), T.red)
         end
     end
 
@@ -1609,7 +1663,7 @@ function Menu.new()
             ui.deleteStructLabel.Text = "Delete Key: Press key or mouse..."
             ui.deleteStructLabel.TextColor3 = T.accentglow
         else
-            ui.deleteStructLabel.Text = "Delete Structures (Hold): " .. getInputLabel(self.deleteStructKey)
+            ui.deleteStructLabel.Text = "Select & Delete Key: " .. getInputLabel(self.deleteStructKey)
             ui.deleteStructLabel.TextColor3 = T.white
         end
 
@@ -1645,6 +1699,7 @@ function Menu.new()
         self.aimActive = false
         self.carFlyHeld = false
         self.deleteStructHeld = false
+        self.setHighlightedStructure(nil)
         self.clearLockedTarget()
         self.clearAllEsp()
         for _, conn in ipairs(self.connections) do
@@ -1744,7 +1799,10 @@ function Menu.new()
                 self.carFlyHeld = false
             end
             if matched == self.deleteStructKey then
-                self.deleteStructHeld = false
+                if self.deleteStructHeld then
+                    self.deleteStructHeld = false
+                    self.confirmDeleteHighlightedStructure()
+                end
             end
         end))
 
@@ -1778,7 +1836,8 @@ function Menu.new()
                     elseif mode == "delstruct" then
                         self.deleteStructKey = chosen
                         self.deleteStructHeld = false
-                        self.notify("Delete Key Updated", "Hold to delete: " .. getInputLabel(chosen), T.green)
+                        self.setHighlightedStructure(nil)
+                        self.notify("Delete Key Updated", "Hold to select: " .. getInputLabel(chosen), T.green)
                     elseif mode == "toggle" then
                         self.toggleKey = chosen
                         self.notify("Hide Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
@@ -1806,6 +1865,7 @@ function Menu.new()
             end
             if matched == self.deleteStructKey then
                 self.deleteStructHeld = true
+                self.updateStructureHighlight()
             end
         end))
 
@@ -1844,7 +1904,7 @@ function Menu.new()
                 end)
 
                 pcall(function()
-                    self.stepDeleteStructures()
+                    self.updateStructureHighlight()
                 end)
 
                 if self.espEnabled then
