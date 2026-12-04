@@ -23,6 +23,10 @@ local CONFIG = {
     LOGO_PATH = "LosChupaZorra/assets/logo.png",
     DEFAULT_AIM_KEY = Enum.UserInputType.MouseButton2,
     DEFAULT_TOGGLE_KEY = Enum.KeyCode.RightShift,
+    DEFAULT_CAR_FLY_KEY = Enum.KeyCode.F,
+    DEFAULT_CAR_FLY_SPEED = 10,
+    MIN_CAR_FLY_SPEED = 1,
+    MAX_CAR_FLY_SPEED = 25,
     DEFAULT_FOV = 90,
     MIN_FOV = 0,
     MAX_FOV = 360,
@@ -192,7 +196,7 @@ end
 local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos, unitSuffix)
     local row = {}
     row.frame = UI.new("Frame", {
-        Size = UDim2.new(1, -24, 0, 40),
+        Size = UDim2.new(1, -24, 0, 38),
         Position = UDim2.new(0.5, 0, 0, yPos),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
@@ -201,7 +205,7 @@ local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos,
     })
 
     row.titleLabel = UI.new("TextLabel", {
-        Size = UDim2.new(0.55, 0, 0, 15),
+        Size = UDim2.new(0.55, 0, 0, 14),
         Position = UDim2.new(0, 0, 0, 0),
         BackgroundTransparency = 1,
         Text = titleText,
@@ -215,7 +219,7 @@ local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos,
     })
 
     row.valueLabel = UI.new("TextLabel", {
-        Size = UDim2.new(0.45, 0, 0, 15),
+        Size = UDim2.new(0.45, 0, 0, 14),
         Position = UDim2.new(1, 0, 0, 0),
         AnchorPoint = Vector2.new(1, 0),
         BackgroundTransparency = 1,
@@ -230,8 +234,8 @@ local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos,
     })
 
     row.hitbox = UI.new("TextButton", {
-        Size = UDim2.new(1, 0, 0, 22),
-        Position = UDim2.new(0, 0, 0, 17),
+        Size = UDim2.new(1, 0, 0, 20),
+        Position = UDim2.new(0, 0, 0, 16),
         BackgroundTransparency = 1,
         Text = "",
         AutoButtonColor = false,
@@ -283,7 +287,7 @@ end
 local function createCheckboxRow(parent, labelText, defaultChecked, yPos)
     local cb = {}
     cb.button = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 28),
+        Size = UDim2.new(1, -24, 0, 26),
         Position = UDim2.new(0.5, 0, 0, yPos),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.card,
@@ -392,7 +396,7 @@ function UI.build(logoAsset, state)
     c.fovCircleStroke = UI.stroke(c.fovCircle, T.borderglow, 1.5, 0.15)
 
     c.card = UI.new("Frame", {
-        Size = UDim2.new(0, 410, 0, 550),
+        Size = UDim2.new(0, 410, 0, 622),
         Position = UDim2.new(0.5, 0, 0.5, 25),
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = T.card,
@@ -553,8 +557,8 @@ function UI.build(logoAsset, state)
     })
 
     local aimSection = UI.new("Frame", {
-        Size = UDim2.new(1, -48, 0, 58),
-        Position = UDim2.new(0.5, 0, 0, 102),
+        Size = UDim2.new(1, -48, 0, 56),
+        Position = UDim2.new(0.5, 0, 0, 101),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -562,7 +566,7 @@ function UI.build(logoAsset, state)
     })
 
     c.aimKeyLabel = UI.new("TextLabel", {
-        Size = UDim2.new(1, 0, 0, 16),
+        Size = UDim2.new(1, 0, 0, 15),
         Position = UDim2.new(0, 0, 0, 0),
         BackgroundTransparency = 1,
         Text = "Aim Key",
@@ -577,7 +581,7 @@ function UI.build(logoAsset, state)
 
     c.aimKeyBtn = UI.new("TextButton", {
         Size = UDim2.new(1, 0, 0, 36),
-        Position = UDim2.new(0, 0, 0, 20),
+        Position = UDim2.new(0, 0, 0, 19),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -613,8 +617,8 @@ function UI.build(logoAsset, state)
     end)
 
     c.aimOptions = UI.new("Frame", {
-        Size = UDim2.new(1, -48, 0, 322),
-        Position = UDim2.new(0.5, 0, 0, 168),
+        Size = UDim2.new(1, -48, 0, 396),
+        Position = UDim2.new(0.5, 0, 0, 165),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
@@ -642,13 +646,13 @@ function UI.build(logoAsset, state)
         CONFIG.MIN_SMOOTH,
         CONFIG.MAX_SMOOTH,
         CONFIG.DEFAULT_SMOOTH,
-        52,
+        50,
         " / " .. tostring(CONFIG.MAX_SMOOTH)
     )
 
-    c.fovCheck = createCheckboxRow(c.aimOptions, "fov", CONFIG.DEFAULT_FOV_ENABLED, 98)
-    c.espCheck = createCheckboxRow(c.aimOptions, "esp", CONFIG.DEFAULT_ESP_ENABLED, 132)
-    c.wallCheckBox = createCheckboxRow(c.aimOptions, "wall check", CONFIG.DEFAULT_WALL_CHECK, 166)
+    c.fovCheck = createCheckboxRow(c.aimOptions, "fov", CONFIG.DEFAULT_FOV_ENABLED, 94)
+    c.espCheck = createCheckboxRow(c.aimOptions, "esp", CONFIG.DEFAULT_ESP_ENABLED, 126)
+    c.wallCheckBox = createCheckboxRow(c.aimOptions, "wall check", CONFIG.DEFAULT_WALL_CHECK, 158)
 
     c.espDistSlider = createSliderRow(
         c.aimOptions,
@@ -656,16 +660,65 @@ function UI.build(logoAsset, state)
         CONFIG.MIN_ESP_DISTANCE,
         CONFIG.MAX_ESP_DISTANCE,
         CONFIG.DEFAULT_ESP_DISTANCE,
-        202,
+        192,
         " st"
+    )
+
+    -- Car Fly Key option + Car Fly Speed slider (1 to 25) directly below
+    c.carFlyBtn = UI.new("TextButton", {
+        Size = UDim2.new(1, -24, 0, 30),
+        Position = UDim2.new(0.5, 0, 0, 236),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = c.aimOptions,
+    })
+    UI.corner(c.carFlyBtn, 6)
+    c.carFlyStroke = UI.stroke(c.carFlyBtn, T.cardborder, 1, 1)
+
+    c.carFlyLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -16, 1, 0),
+        Position = UDim2.new(0.5, 0, 0, 0),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = "Car Fly Key: " .. getInputLabel(CONFIG.DEFAULT_CAR_FLY_KEY),
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        ZIndex = 13,
+        Parent = c.carFlyBtn,
+    })
+
+    c.carFlyBtn.MouseEnter:Connect(function()
+        safeTween(c.carFlyBtn, 0.15, { BackgroundColor3 = T.hover })
+        safeTween(c.carFlyStroke, 0.15, { Color = T.borderglow })
+    end)
+    c.carFlyBtn.MouseLeave:Connect(function()
+        safeTween(c.carFlyBtn, 0.15, { BackgroundColor3 = T.card })
+        safeTween(c.carFlyStroke, 0.15, { Color = T.cardborder })
+    end)
+
+    c.carFlySpeedSlider = createSliderRow(
+        c.aimOptions,
+        "Car Fly Speed",
+        CONFIG.MIN_CAR_FLY_SPEED,
+        CONFIG.MAX_CAR_FLY_SPEED,
+        CONFIG.DEFAULT_CAR_FLY_SPEED,
+        274,
+        " / " .. tostring(CONFIG.MAX_CAR_FLY_SPEED)
     )
 
     c.espHintLabel = UI.new("TextLabel", {
         Size = UDim2.new(1, -24, 0, 14),
-        Position = UDim2.new(0.5, 0, 0, 246),
+        Position = UDim2.new(0.5, 0, 0, 322),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Target Lock • Chams + Name • FPS Optimized",
+        Text = "Target Lock • Chams + Name • Car Fly",
         TextColor3 = T.muted,
         TextTransparency = 1,
         Font = Enum.Font.GothamMedium,
@@ -676,7 +729,7 @@ function UI.build(logoAsset, state)
 
     local bbar = UI.new("Frame", {
         Size = UDim2.new(1, -48, 0, 44),
-        Position = UDim2.new(0.5, 0, 0, 498),
+        Position = UDim2.new(0.5, 0, 0, 570),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -805,6 +858,9 @@ function Menu.new()
         ui = nil,
         aimKey = CONFIG.DEFAULT_AIM_KEY,
         toggleKey = CONFIG.DEFAULT_TOGGLE_KEY,
+        carFlyKey = CONFIG.DEFAULT_CAR_FLY_KEY,
+        carFlySpeed = CONFIG.DEFAULT_CAR_FLY_SPEED,
+        carFlyHeld = false,
         fov = CONFIG.DEFAULT_FOV,
         fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
         smooth = CONFIG.DEFAULT_SMOOTH,
@@ -910,6 +966,20 @@ function Menu.new()
         self.lastEspRefresh = 0
     end
 
+    function self.setCarFlySpeed(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED)
+        self.carFlySpeed = clamped
+        if self.ui then
+            self.applySliderVisual(
+                self.ui.carFlySpeedSlider,
+                clamped,
+                CONFIG.MIN_CAR_FLY_SPEED,
+                CONFIG.MAX_CAR_FLY_SPEED,
+                " / " .. tostring(CONFIG.MAX_CAR_FLY_SPEED)
+            )
+        end
+    end
+
     function self.setCheckboxVisual(cb, checked)
         if not cb then return end
         cb.mark.Text = checked and "✓" or ""
@@ -930,6 +1000,78 @@ function Menu.new()
         if self.ui then
             self.setCheckboxVisual(self.ui.wallCheckBox, self.wallCheck)
         end
+    end
+
+    function self.getVehicleRoot()
+        local localPlayer = Players and Players.LocalPlayer
+        local character = localPlayer and localPlayer.Character
+        if not character then return nil, nil end
+
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        local seatPart = humanoid and humanoid.SeatPart
+        if seatPart and seatPart:IsA("BasePart") then
+            local model = seatPart:FindFirstAncestorOfClass("Model")
+            local root = (model and model.PrimaryPart) or seatPart
+            return root, model
+        end
+        return nil, nil
+    end
+
+    function self.stepCarFly(dt)
+        if not self.carFlyHeld or self.listeningFor or self.activeSlider then return end
+        local camera = workspace and workspace.CurrentCamera
+        if not camera or not UserInputService then return end
+
+        local rootPart, vehicleModel = self.getVehicleRoot()
+        if not rootPart then return end
+
+        local moveForward = 0
+        local moveRight = 0
+        local moveUp = 0
+
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveForward += 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveForward -= 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveRight += 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveRight -= 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveUp += 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveUp -= 1 end
+
+        local camLook = camera.CFrame.LookVector
+        local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
+        if flatLook.Magnitude > 0.001 then
+            flatLook = flatLook.Unit
+        else
+            flatLook = Vector3.new(0, 0, -1)
+        end
+
+        local camRight = camera.CFrame.RightVector
+        local flatRight = Vector3.new(camRight.X, 0, camRight.Z)
+        if flatRight.Magnitude > 0.001 then
+            flatRight = flatRight.Unit
+        else
+            flatRight = Vector3.new(1, 0, 0)
+        end
+
+        local dir = (flatLook * moveForward) + (flatRight * moveRight) + Vector3.new(0, moveUp, 0)
+        if dir.Magnitude > 0 then
+            dir = dir.Unit
+        end
+
+        local speedStudsPerSec = self.carFlySpeed * 6
+        local stepDelta = dir * speedStudsPerSec * math.clamp(dt or 0.016, 0.001, 0.05)
+
+        local currentRot = rootPart.CFrame - rootPart.CFrame.Position
+        local newPos = rootPart.Position + stepDelta
+        local targetCFrame = CFrame.new(newPos) * currentRot
+
+        if vehicleModel and vehicleModel.PrimaryPart == rootPart then
+            vehicleModel:PivotTo(targetCFrame)
+        else
+            rootPart.CFrame = targetCFrame
+        end
+
+        rootPart.AssemblyLinearVelocity = Vector3.zero
+        rootPart.AssemblyAngularVelocity = Vector3.zero
     end
 
     function self.clearPlayerEsp(player)
@@ -987,6 +1129,10 @@ function Menu.new()
             sliderRow = self.ui.espDistSlider
             minV, maxV = CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE
             applyFn = self.setEspDistance
+        elseif self.activeSlider == "carFlySpeed" then
+            sliderRow = self.ui.carFlySpeedSlider
+            minV, maxV = CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED
+            applyFn = self.setCarFlySpeed
         end
 
         if not sliderRow or not sliderRow.track or not applyFn then return end
@@ -1127,7 +1273,6 @@ function Menu.new()
         local referencePos = UserInputService and UserInputService:GetMouseLocation()
             or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
 
-        -- Mantener el objetivo actual mientras sigas apuntando para no cambiar a otro enemigo
         if not self.isTargetValid(self.lockedPlayer, self.lockedPart, camera, referencePos) then
             self.clearLockedTarget()
             local nextPlayer, nextPart = self.getClosestEnemyPart()
@@ -1261,6 +1406,14 @@ function Menu.new()
             ui.aimKeyValueLabel.TextColor3 = T.white
         end
 
+        if self.listeningFor == "carfly" then
+            ui.carFlyLabel.Text = "Car Fly Key: Press key or mouse..."
+            ui.carFlyLabel.TextColor3 = T.accentglow
+        else
+            ui.carFlyLabel.Text = "Car Fly Key: " .. getInputLabel(self.carFlyKey)
+            ui.carFlyLabel.TextColor3 = T.white
+        end
+
         if self.listeningFor == "toggle" then
             ui.hideKeyLabel.Text = "Press key or mouse..."
             ui.hideKeyLabel.TextColor3 = T.accentglow
@@ -1291,6 +1444,7 @@ function Menu.new()
         self.destroyed = true
         self.activeSlider = nil
         self.aimActive = false
+        self.carFlyHeld = false
         self.clearLockedTarget()
         self.clearAllEsp()
         for _, conn in ipairs(self.connections) do
@@ -1312,6 +1466,10 @@ function Menu.new()
 
         self.trackConn(ui.aimKeyBtn.MouseButton1Click:Connect(function()
             self.startListening("aim")
+        end))
+
+        self.trackConn(ui.carFlyBtn.MouseButton1Click:Connect(function()
+            self.startListening("carfly")
         end))
 
         self.trackConn(ui.hideKeyBtn.MouseButton1Click:Connect(function()
@@ -1351,6 +1509,13 @@ function Menu.new()
             end
         end))
 
+        self.trackConn(ui.carFlySpeedSlider.hitbox.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                self.activeSlider = "carFlySpeed"
+                self.updateActiveSliderFromX(input.Position.X)
+            end
+        end))
+
         self.trackConn(UserInputService.InputChanged:Connect(function(input)
             if self.activeSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
                 self.updateActiveSliderFromX(input.Position.X)
@@ -1366,6 +1531,9 @@ function Menu.new()
             if matched == self.aimKey then
                 self.aimActive = false
                 self.clearLockedTarget()
+            end
+            if matched == self.carFlyKey then
+                self.carFlyHeld = false
             end
         end))
 
@@ -1392,6 +1560,10 @@ function Menu.new()
                         self.clearLockedTarget()
                         self.setAimOptionsVisible(true)
                         self.notify("Aim Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
+                    elseif mode == "carfly" then
+                        self.carFlyKey = chosen
+                        self.carFlyHeld = false
+                        self.notify("Car Fly Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
                     elseif mode == "toggle" then
                         self.toggleKey = chosen
                         self.notify("Hide Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
@@ -1414,6 +1586,9 @@ function Menu.new()
                 self.aimActive = true
                 self.clearLockedTarget()
             end
+            if matched == self.carFlyKey then
+                self.carFlyHeld = true
+            end
         end))
 
         if Players then
@@ -1435,7 +1610,7 @@ function Menu.new()
         end))
 
         if RunService then
-            self.trackConn(RunService.RenderStepped:Connect(function()
+            self.trackConn(RunService.RenderStepped:Connect(function(dt)
                 if self.destroyed then return end
 
                 if self.fovEnabled and self.fov > 0 then
@@ -1444,6 +1619,10 @@ function Menu.new()
 
                 pcall(function()
                     self.stepAimbot()
+                end)
+
+                pcall(function()
+                    self.stepCarFly(dt)
                 end)
 
                 if self.espEnabled then
@@ -1517,7 +1696,7 @@ function Menu.new()
             safeTween(ui.aimOptions, 0.25, { BackgroundTransparency = 0 })
             safeTween(ui.aimOptionsStroke, 0.25, { Transparency = 0 })
 
-            for _, sRow in ipairs({ ui.fovSlider, ui.smoothSlider, ui.espDistSlider }) do
+            for _, sRow in ipairs({ ui.fovSlider, ui.smoothSlider, ui.espDistSlider, ui.carFlySpeedSlider }) do
                 safeTween(sRow.titleLabel, 0.25, { TextTransparency = 0 })
                 safeTween(sRow.valueLabel, 0.25, { TextTransparency = 0 })
                 safeTween(sRow.track, 0.25, { BackgroundTransparency = 0 })
@@ -1536,6 +1715,10 @@ function Menu.new()
                 safeTween(cbRow.label, 0.25, { TextTransparency = 0 })
             end
 
+            safeTween(ui.carFlyBtn, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.carFlyStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.carFlyLabel, 0.25, { TextTransparency = 0 })
+
             safeTween(ui.espHintLabel, 0.25, { TextTransparency = 0 })
             task.wait(0.05)
 
@@ -1553,6 +1736,7 @@ function Menu.new()
         self.setFov(self.fov)
         self.setSmooth(self.smooth)
         self.setEspDistance(self.espDistance)
+        self.setCarFlySpeed(self.carFlySpeed)
         self.setFovEnabled(self.fovEnabled)
         self.setEspEnabled(self.espEnabled)
         self.setWallCheckEnabled(self.wallCheck)
