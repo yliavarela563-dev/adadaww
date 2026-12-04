@@ -23,10 +23,13 @@ local CONFIG = {
     LOGO_PATH = "LosChupaZorra/assets/logo.png",
     DEFAULT_AIM_KEY = Enum.UserInputType.MouseButton2,
     DEFAULT_TOGGLE_KEY = Enum.KeyCode.RightShift,
+    DEFAULT_CAR_FLY_ENABLED = true,
     DEFAULT_CAR_FLY_KEY = Enum.KeyCode.F,
     DEFAULT_CAR_FLY_SPEED = 10,
     MIN_CAR_FLY_SPEED = 1,
     MAX_CAR_FLY_SPEED = 25,
+    DEFAULT_DELETE_STRUCT_KEY = Enum.KeyCode.G,
+    DELETE_RAY_RANGE = 180,
     DEFAULT_FOV = 90,
     MIN_FOV = 0,
     MAX_FOV = 360,
@@ -196,7 +199,7 @@ end
 local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos, unitSuffix)
     local row = {}
     row.frame = UI.new("Frame", {
-        Size = UDim2.new(1, -24, 0, 38),
+        Size = UDim2.new(1, -24, 0, 36),
         Position = UDim2.new(0.5, 0, 0, yPos),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
@@ -287,7 +290,7 @@ end
 local function createCheckboxRow(parent, labelText, defaultChecked, yPos)
     local cb = {}
     cb.button = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 26),
+        Size = UDim2.new(1, -24, 0, 25),
         Position = UDim2.new(0.5, 0, 0, yPos),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.card,
@@ -302,7 +305,7 @@ local function createCheckboxRow(parent, labelText, defaultChecked, yPos)
     cb.buttonStroke = UI.stroke(cb.button, T.cardborder, 1, 1)
 
     cb.box = UI.new("Frame", {
-        Size = UDim2.new(0, 18, 0, 18),
+        Size = UDim2.new(0, 17, 0, 17),
         Position = UDim2.new(0, 10, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundColor3 = defaultChecked and T.accent or T.inputfocus,
@@ -396,7 +399,7 @@ function UI.build(logoAsset, state)
     c.fovCircleStroke = UI.stroke(c.fovCircle, T.borderglow, 1.5, 0.15)
 
     c.card = UI.new("Frame", {
-        Size = UDim2.new(0, 410, 0, 622),
+        Size = UDim2.new(0, 410, 0, 692),
         Position = UDim2.new(0.5, 0, 0.5, 25),
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = T.card,
@@ -557,8 +560,8 @@ function UI.build(logoAsset, state)
     })
 
     local aimSection = UI.new("Frame", {
-        Size = UDim2.new(1, -48, 0, 56),
-        Position = UDim2.new(0.5, 0, 0, 101),
+        Size = UDim2.new(1, -48, 0, 54),
+        Position = UDim2.new(0.5, 0, 0, 100),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -580,8 +583,8 @@ function UI.build(logoAsset, state)
     })
 
     c.aimKeyBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, 0, 0, 36),
-        Position = UDim2.new(0, 0, 0, 19),
+        Size = UDim2.new(1, 0, 0, 35),
+        Position = UDim2.new(0, 0, 0, 18),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -617,8 +620,8 @@ function UI.build(logoAsset, state)
     end)
 
     c.aimOptions = UI.new("Frame", {
-        Size = UDim2.new(1, -48, 0, 396),
-        Position = UDim2.new(0.5, 0, 0, 165),
+        Size = UDim2.new(1, -48, 0, 470),
+        Position = UDim2.new(0.5, 0, 0, 162),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
@@ -646,13 +649,13 @@ function UI.build(logoAsset, state)
         CONFIG.MIN_SMOOTH,
         CONFIG.MAX_SMOOTH,
         CONFIG.DEFAULT_SMOOTH,
-        50,
+        48,
         " / " .. tostring(CONFIG.MAX_SMOOTH)
     )
 
-    c.fovCheck = createCheckboxRow(c.aimOptions, "fov", CONFIG.DEFAULT_FOV_ENABLED, 94)
-    c.espCheck = createCheckboxRow(c.aimOptions, "esp", CONFIG.DEFAULT_ESP_ENABLED, 126)
-    c.wallCheckBox = createCheckboxRow(c.aimOptions, "wall check", CONFIG.DEFAULT_WALL_CHECK, 158)
+    c.fovCheck = createCheckboxRow(c.aimOptions, "fov", CONFIG.DEFAULT_FOV_ENABLED, 90)
+    c.espCheck = createCheckboxRow(c.aimOptions, "esp", CONFIG.DEFAULT_ESP_ENABLED, 120)
+    c.wallCheckBox = createCheckboxRow(c.aimOptions, "wall check", CONFIG.DEFAULT_WALL_CHECK, 150)
 
     c.espDistSlider = createSliderRow(
         c.aimOptions,
@@ -660,14 +663,77 @@ function UI.build(logoAsset, state)
         CONFIG.MIN_ESP_DISTANCE,
         CONFIG.MAX_ESP_DISTANCE,
         CONFIG.DEFAULT_ESP_DISTANCE,
-        192,
+        182,
         " st"
     )
 
-    -- Car Fly Key option + Car Fly Speed slider (1 to 25) directly below
+    -- Car Fly Switch (Active / Disabled) above Car Fly Key + Car Fly Speed slider
+    c.carFlySwitchBtn = UI.new("TextButton", {
+        Size = UDim2.new(1, -24, 0, 28),
+        Position = UDim2.new(0.5, 0, 0, 226),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = c.aimOptions,
+    })
+    UI.corner(c.carFlySwitchBtn, 6)
+    c.carFlySwitchStroke = UI.stroke(c.carFlySwitchBtn, T.cardborder, 1, 1)
+
+    c.carFlySwitchTitle = UI.new("TextLabel", {
+        Size = UDim2.new(0.55, 0, 1, 0),
+        Position = UDim2.new(0, 10, 0, 0),
+        BackgroundTransparency = 1,
+        Text = "Car Fly",
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+        Parent = c.carFlySwitchBtn,
+    })
+
+    c.carFlySwitchPill = UI.new("Frame", {
+        Size = UDim2.new(0, 44, 0, 20),
+        Position = UDim2.new(1, -10, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5),
+        BackgroundColor3 = CONFIG.DEFAULT_CAR_FLY_ENABLED and T.green or T.inputfocus,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = c.carFlySwitchBtn,
+    })
+    UI.corner(c.carFlySwitchPill, 10)
+    c.carFlySwitchPillStroke = UI.stroke(c.carFlySwitchPill, CONFIG.DEFAULT_CAR_FLY_ENABLED and T.green or T.inputborder, 1, 1)
+
+    c.carFlySwitchKnob = UI.new("Frame", {
+        Size = UDim2.new(0, 14, 0, 14),
+        Position = CONFIG.DEFAULT_CAR_FLY_ENABLED and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = T.white,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 14,
+        Parent = c.carFlySwitchPill,
+    })
+    UI.corner(c.carFlySwitchKnob, 7)
+
+    c.carFlySwitchBtn.MouseEnter:Connect(function()
+        safeTween(c.carFlySwitchBtn, 0.15, { BackgroundColor3 = T.hover })
+        safeTween(c.carFlySwitchStroke, 0.15, { Color = T.borderglow })
+    end)
+    c.carFlySwitchBtn.MouseLeave:Connect(function()
+        safeTween(c.carFlySwitchBtn, 0.15, { BackgroundColor3 = T.card })
+        safeTween(c.carFlySwitchStroke, 0.15, { Color = T.cardborder })
+    end)
+
     c.carFlyBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 30),
-        Position = UDim2.new(0.5, 0, 0, 236),
+        Size = UDim2.new(1, -24, 0, 28),
+        Position = UDim2.new(0.5, 0, 0, 260),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.card,
         BackgroundTransparency = 1,
@@ -709,16 +775,55 @@ function UI.build(logoAsset, state)
         CONFIG.MIN_CAR_FLY_SPEED,
         CONFIG.MAX_CAR_FLY_SPEED,
         CONFIG.DEFAULT_CAR_FLY_SPEED,
-        274,
+        294,
         " / " .. tostring(CONFIG.MAX_CAR_FLY_SPEED)
     )
 
-    c.espHintLabel = UI.new("TextLabel", {
-        Size = UDim2.new(1, -24, 0, 14),
-        Position = UDim2.new(0.5, 0, 0, 322),
+    -- Hold key to delete structures
+    c.deleteStructBtn = UI.new("TextButton", {
+        Size = UDim2.new(1, -24, 0, 28),
+        Position = UDim2.new(0.5, 0, 0, 338),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = c.aimOptions,
+    })
+    UI.corner(c.deleteStructBtn, 6)
+    c.deleteStructStroke = UI.stroke(c.deleteStructBtn, T.cardborder, 1, 1)
+
+    c.deleteStructLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -16, 1, 0),
+        Position = UDim2.new(0.5, 0, 0, 0),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Target Lock • Chams + Name • Car Fly",
+        Text = "Delete Structures (Hold): " .. getInputLabel(CONFIG.DEFAULT_DELETE_STRUCT_KEY),
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 11,
+        ZIndex = 13,
+        Parent = c.deleteStructBtn,
+    })
+
+    c.deleteStructBtn.MouseEnter:Connect(function()
+        safeTween(c.deleteStructBtn, 0.15, { BackgroundColor3 = T.hover })
+        safeTween(c.deleteStructStroke, 0.15, { Color = T.borderglow })
+    end)
+    c.deleteStructBtn.MouseLeave:Connect(function()
+        safeTween(c.deleteStructBtn, 0.15, { BackgroundColor3 = T.card })
+        safeTween(c.deleteStructStroke, 0.15, { Color = T.cardborder })
+    end)
+
+    c.espHintLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -24, 0, 14),
+        Position = UDim2.new(0.5, 0, 0, 374),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = "Car Fly: E Up / Q Down • Hold Key to Delete Props",
         TextColor3 = T.muted,
         TextTransparency = 1,
         Font = Enum.Font.GothamMedium,
@@ -729,7 +834,7 @@ function UI.build(logoAsset, state)
 
     local bbar = UI.new("Frame", {
         Size = UDim2.new(1, -48, 0, 44),
-        Position = UDim2.new(0.5, 0, 0, 570),
+        Position = UDim2.new(0.5, 0, 0, 640),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -858,9 +963,12 @@ function Menu.new()
         ui = nil,
         aimKey = CONFIG.DEFAULT_AIM_KEY,
         toggleKey = CONFIG.DEFAULT_TOGGLE_KEY,
+        carFlyEnabled = CONFIG.DEFAULT_CAR_FLY_ENABLED,
         carFlyKey = CONFIG.DEFAULT_CAR_FLY_KEY,
         carFlySpeed = CONFIG.DEFAULT_CAR_FLY_SPEED,
         carFlyHeld = false,
+        deleteStructKey = CONFIG.DEFAULT_DELETE_STRUCT_KEY,
+        deleteStructHeld = false,
         fov = CONFIG.DEFAULT_FOV,
         fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
         smooth = CONFIG.DEFAULT_SMOOTH,
@@ -980,6 +1088,21 @@ function Menu.new()
         end
     end
 
+    function self.setCarFlyEnabled(enabled)
+        self.carFlyEnabled = enabled and true or false
+        if not self.carFlyEnabled then
+            self.carFlyHeld = false
+        end
+        local ui = self.ui
+        if ui and ui.carFlySwitchPill and ui.carFlySwitchKnob then
+            safeTween(ui.carFlySwitchPill, 0.18, { BackgroundColor3 = self.carFlyEnabled and T.green or T.inputfocus })
+            safeTween(ui.carFlySwitchPillStroke, 0.18, { Color = self.carFlyEnabled and T.green or T.inputborder })
+            safeTween(ui.carFlySwitchKnob, 0.18, {
+                Position = self.carFlyEnabled and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+            })
+        end
+    end
+
     function self.setCheckboxVisual(cb, checked)
         if not cb then return end
         cb.mark.Text = checked and "✓" or ""
@@ -1018,7 +1141,7 @@ function Menu.new()
     end
 
     function self.stepCarFly(dt)
-        if not self.carFlyHeld or self.listeningFor or self.activeSlider then return end
+        if not self.carFlyEnabled or not self.carFlyHeld or self.listeningFor or self.activeSlider then return end
         local camera = workspace and workspace.CurrentCamera
         if not camera or not UserInputService then return end
 
@@ -1033,8 +1156,8 @@ function Menu.new()
         if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveForward -= 1 end
         if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveRight += 1 end
         if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveRight -= 1 end
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveUp += 1 end
-        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveUp -= 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.E) then moveUp += 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Q) then moveUp -= 1 end
 
         local camLook = camera.CFrame.LookVector
         local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
@@ -1072,6 +1195,74 @@ function Menu.new()
 
         rootPart.AssemblyLinearVelocity = Vector3.zero
         rootPart.AssemblyAngularVelocity = Vector3.zero
+    end
+
+    function self.isProtectedFromDelete(inst)
+        if not inst then return true end
+        if inst == workspace or inst == workspace.CurrentCamera or inst:IsA("Terrain") then
+            return true
+        end
+        if self.ui and self.ui.espFolder and (inst == self.ui.espFolder or inst:IsDescendantOf(self.ui.espFolder)) then
+            return true
+        end
+        if Players then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr.Character and (inst == plr.Character or inst:IsDescendantOf(plr.Character)) then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    function self.stepDeleteStructures()
+        if not self.deleteStructHeld or self.listeningFor or self.activeSlider then return end
+        local camera = workspace and workspace.CurrentCamera
+        if not camera or not workspace then return end
+
+        local mousePos = UserInputService and UserInputService:GetMouseLocation()
+            or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
+
+        local unitRay = camera:ViewportPointToRay(mousePos.X, mousePos.Y)
+        local origin = unitRay.Origin
+        local direction = unitRay.Direction * CONFIG.DELETE_RAY_RANGE
+
+        local ignoreList = {}
+        if Players and Players.LocalPlayer and Players.LocalPlayer.Character then
+            table.insert(ignoreList, Players.LocalPlayer.Character)
+        end
+        if self.ui and self.ui.espFolder then
+            table.insert(ignoreList, self.ui.espFolder)
+        end
+
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = ignoreList
+        params.IgnoreWater = false
+
+        local ok, result = pcall(function()
+            return workspace:Raycast(origin, direction, params)
+        end)
+
+        if not ok or not result or not result.Instance then return end
+        local hitPart = result.Instance
+        if self.isProtectedFromDelete(hitPart) then return end
+
+        -- Si pertenece a un modelo/estructura que no es un personaje de jugador ni terreno, eliminar la parte o el modelo contenedor
+        local targetToRemove = hitPart
+        local ancestorModel = hitPart:FindFirstAncestorOfClass("Model")
+        if ancestorModel and ancestorModel ~= workspace and not self.isProtectedFromDelete(ancestorModel) then
+            -- Solo eliminar el modelo completo si no contiene un Humanoid (para no borrar vehículos o NPCs con vida si no corresponde)
+            if not ancestorModel:FindFirstChildOfClass("Humanoid") then
+                targetToRemove = ancestorModel
+            end
+        end
+
+        if not self.isProtectedFromDelete(targetToRemove) then
+            pcall(function()
+                targetToRemove:Destroy()
+            end)
+        end
     end
 
     function self.clearPlayerEsp(player)
@@ -1414,6 +1605,14 @@ function Menu.new()
             ui.carFlyLabel.TextColor3 = T.white
         end
 
+        if self.listeningFor == "delstruct" then
+            ui.deleteStructLabel.Text = "Delete Key: Press key or mouse..."
+            ui.deleteStructLabel.TextColor3 = T.accentglow
+        else
+            ui.deleteStructLabel.Text = "Delete Structures (Hold): " .. getInputLabel(self.deleteStructKey)
+            ui.deleteStructLabel.TextColor3 = T.white
+        end
+
         if self.listeningFor == "toggle" then
             ui.hideKeyLabel.Text = "Press key or mouse..."
             ui.hideKeyLabel.TextColor3 = T.accentglow
@@ -1445,6 +1644,7 @@ function Menu.new()
         self.activeSlider = nil
         self.aimActive = false
         self.carFlyHeld = false
+        self.deleteStructHeld = false
         self.clearLockedTarget()
         self.clearAllEsp()
         for _, conn in ipairs(self.connections) do
@@ -1468,8 +1668,16 @@ function Menu.new()
             self.startListening("aim")
         end))
 
+        self.trackConn(ui.carFlySwitchBtn.MouseButton1Click:Connect(function()
+            self.setCarFlyEnabled(not self.carFlyEnabled)
+        end))
+
         self.trackConn(ui.carFlyBtn.MouseButton1Click:Connect(function()
             self.startListening("carfly")
+        end))
+
+        self.trackConn(ui.deleteStructBtn.MouseButton1Click:Connect(function()
+            self.startListening("delstruct")
         end))
 
         self.trackConn(ui.hideKeyBtn.MouseButton1Click:Connect(function()
@@ -1535,6 +1743,9 @@ function Menu.new()
             if matched == self.carFlyKey then
                 self.carFlyHeld = false
             end
+            if matched == self.deleteStructKey then
+                self.deleteStructHeld = false
+            end
         end))
 
         self.trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
@@ -1564,6 +1775,10 @@ function Menu.new()
                         self.carFlyKey = chosen
                         self.carFlyHeld = false
                         self.notify("Car Fly Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
+                    elseif mode == "delstruct" then
+                        self.deleteStructKey = chosen
+                        self.deleteStructHeld = false
+                        self.notify("Delete Key Updated", "Hold to delete: " .. getInputLabel(chosen), T.green)
                     elseif mode == "toggle" then
                         self.toggleKey = chosen
                         self.notify("Hide Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
@@ -1586,8 +1801,11 @@ function Menu.new()
                 self.aimActive = true
                 self.clearLockedTarget()
             end
-            if matched == self.carFlyKey then
+            if matched == self.carFlyKey and self.carFlyEnabled then
                 self.carFlyHeld = true
+            end
+            if matched == self.deleteStructKey then
+                self.deleteStructHeld = true
             end
         end))
 
@@ -1623,6 +1841,10 @@ function Menu.new()
 
                 pcall(function()
                     self.stepCarFly(dt)
+                end)
+
+                pcall(function()
+                    self.stepDeleteStructures()
                 end)
 
                 if self.espEnabled then
@@ -1715,9 +1937,20 @@ function Menu.new()
                 safeTween(cbRow.label, 0.25, { TextTransparency = 0 })
             end
 
+            safeTween(ui.carFlySwitchBtn, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.carFlySwitchStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.carFlySwitchTitle, 0.25, { TextTransparency = 0 })
+            safeTween(ui.carFlySwitchPill, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.carFlySwitchPillStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.carFlySwitchKnob, 0.25, { BackgroundTransparency = 0 })
+
             safeTween(ui.carFlyBtn, 0.25, { BackgroundTransparency = 0 })
             safeTween(ui.carFlyStroke, 0.25, { Transparency = 0 })
             safeTween(ui.carFlyLabel, 0.25, { TextTransparency = 0 })
+
+            safeTween(ui.deleteStructBtn, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.deleteStructStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.deleteStructLabel, 0.25, { TextTransparency = 0 })
 
             safeTween(ui.espHintLabel, 0.25, { TextTransparency = 0 })
             task.wait(0.05)
@@ -1737,6 +1970,7 @@ function Menu.new()
         self.setSmooth(self.smooth)
         self.setEspDistance(self.espDistance)
         self.setCarFlySpeed(self.carFlySpeed)
+        self.setCarFlyEnabled(self.carFlyEnabled)
         self.setFovEnabled(self.fovEnabled)
         self.setEspEnabled(self.espEnabled)
         self.setWallCheckEnabled(self.wallCheck)
