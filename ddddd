@@ -18,9 +18,9 @@ local RunService = Services.RunService
 local Players = Services.Players
 
 local CONFIG = {
-    TITLE = "Pelao BonoBon",
+    TITLE = "Los Chupa Zorra",
     LOGO_URL = "https://raw.githubusercontent.com/th3-osc/Static/main/logo.png",
-    LOGO_PATH = "PelaoBonoBon/assets/logo.png",
+    LOGO_PATH = "LosChupaZorra/assets/logo.png",
     DEFAULT_AIM_KEY = Enum.UserInputType.MouseButton2,
     DEFAULT_TOGGLE_KEY = Enum.KeyCode.RightShift,
     DEFAULT_FOV = 90,
@@ -105,8 +105,8 @@ function Assets.loadLogo()
     local asset = ""
     pcall(function()
         if not (writefile and isfile and getcustomasset and isfolder and makefolder) then return end
-        if not isfolder("PelaoBonoBon") then makefolder("PelaoBonoBon") end
-        if not isfolder("PelaoBonoBon/assets") then makefolder("PelaoBonoBon/assets") end
+        if not isfolder("LosChupaZorra") then makefolder("LosChupaZorra") end
+        if not isfolder("LosChupaZorra/assets") then makefolder("LosChupaZorra/assets") end
         if not isfile(CONFIG.LOGO_PATH) then
             local data = game:HttpGet(CONFIG.LOGO_URL)
             if type(data) == "string" and data:sub(2, 4) == "PNG" then
@@ -358,14 +358,14 @@ function UI.build(logoAsset, state)
         parentGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") or Players.LocalPlayer:WaitForChild("PlayerGui", 10)
     end
 
-    if parentGui and parentGui:FindFirstChild("PelaoBonoBonMenu") then
-        pcall(function() parentGui:FindFirstChild("PelaoBonoBonMenu"):Destroy() end)
+    if parentGui and parentGui:FindFirstChild("LosChupaZorraMenu") then
+        pcall(function() parentGui:FindFirstChild("LosChupaZorraMenu"):Destroy() end)
     end
 
     local c = {}
 
     c.gui = UI.new("ScreenGui", {
-        Name = "PelaoBonoBonMenu",
+        Name = "LosChupaZorraMenu",
         ResetOnSpawn = false,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
         IgnoreGuiInset = true,
@@ -373,7 +373,7 @@ function UI.build(logoAsset, state)
     })
 
     c.espFolder = UI.new("Folder", {
-        Name = "PelaoBonoBonESP",
+        Name = "LosChupaZorraESP",
         Parent = c.gui,
     })
 
@@ -692,11 +692,11 @@ function UI.build(logoAsset, state)
     })
 
     c.creditLabel = UI.new("TextLabel", {
-        Size = UDim2.new(0, 160, 0, 34),
+        Size = UDim2.new(0, 195, 0, 34),
         Position = UDim2.new(0, 0, 1, 0),
         AnchorPoint = Vector2.new(0, 1),
         BackgroundTransparency = 1,
-        Text = "echo por :Benjita",
+        Text = "echo por : Martin y Tu Hermana",
         TextColor3 = T.gray,
         TextTransparency = 1,
         Font = Enum.Font.GothamSemibold,
@@ -707,7 +707,7 @@ function UI.build(logoAsset, state)
     })
 
     c.hideKeyBtn = UI.new("TextButton", {
-        Size = UDim2.new(0, 168, 0, 34),
+        Size = UDim2.new(0, 155, 0, 34),
         Position = UDim2.new(1, 0, 1, 0),
         AnchorPoint = Vector2.new(1, 1),
         BackgroundColor3 = T.input,
