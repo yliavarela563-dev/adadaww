@@ -1,0 +1,1124 @@
+local cloneref = cloneref or function(x) return x end
+local Services = setmetatable({}, {
+    __index = function(self, name)
+        local ok, service = pcall(function()
+            return cloneref(game:GetService(name))
+        end)
+        if ok and service then
+            rawset(self, name, service)
+            return service
+        end
+        return nil
+    end,
+})
+
+local TweenService = Services.TweenService
+local UserInputService = Services.UserInputService
+local RunService = Services.RunService
+local Players = Services.Players
+
+local CONFIG = {
+    TITLE = "Pelao BonoBon",
+    LOGO_URL = "https://raw.githubusercontent.com/th3-osc/Static/main/logo.png",
+    LOGO_PATH = "PelaoBonoBon/assets/logo.png",
+    DEFAULT_AIM_KEY = Enum.UserInputType.MouseButton2,
+    DEFAULT_TOGGLE_KEY = Enum.KeyCode.RightShift,
+    DEFAULT_FOV = 90,
+    MIN_FOV = 0,
+    MAX_FOV = 360,
+    DEFAULT_FOV_ENABLED = false,
+    AIM_SMOOTHNESS = 0.25, -- 0.05 (muy suave) a 1.0 (instantáneo)
+    TEAM_CHECK = true,
+}
+
+local T = {
+    bg          = Color3.fromRGB(10, 10, 15),
+    card        = Color3.fromRGB(18, 18, 26),
+    cardborder  = Color3.fromRGB(165, 32, 42),
+    input       = Color3.fromRGB(25, 25, 36),
+    inputborder = Color3.fromRGB(130, 28, 36),
+    inputfocus  = Color3.fromRGB(30, 30, 42),
+    accent      = Color3.fromRGB(220, 45, 58),
+    accentglow  = Color3.fromRGB(255, 75, 88),
+    borderglow  = Color3.fromRGB(255, 65, 78),
+    white       = Color3.fromRGB(240, 242, 250),
+    gray        = Color3.fromRGB(145, 148, 168),
+    muted       = Color3.fromRGB(88, 90, 110),
+    green       = Color3.fromRGB(40, 200, 105),
+    red         = Color3.fromRGB(245, 60, 60),
+    hover       = Color3.fromRGB(36, 36, 52),
+    black       = Color3.fromRGB(0, 0, 0),
+}
+
+local function safeTween(obj, dur, props, style, dir)
+    if not obj or not TweenService then return nil end
+    local ok, tw = pcall(function()
+        local tween = TweenService:Create(
+            obj,
+            TweenInfo.new(dur, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out),
+            props
+        )
+        tween:Play()
+        return tween
+    end)
+    return ok and tw or nil
+end
+
+local function getInputLabel(inputObj)
+    if typeof(inputObj) == "EnumItem" then
+        if inputObj == Enum.UserInputType.MouseButton1 then return "Mouse 1 (Left)" end
+        if inputObj == Enum.UserInputType.MouseButton2 then return "Mouse 2 (Right)" end
+        if inputObj == Enum.UserInputType.MouseButton3 then return "Mouse 3 (Middle)" end
+        return inputObj.Name
+    end
+    return "None"
+end
+
+local function isCapturableInput(input)
+    if not input then return false end
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        return input.KeyCode ~= Enum.KeyCode.Unknown
+    end
+    return input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.MouseButton2
+        or input.UserInputType == Enum.UserInputType.MouseButton3
+end
+
+local function extractBindValue(input)
+    if not input then return nil end
+    if input.UserInputType == Enum.UserInputType.Keyboard then
+        return input.KeyCode
+    end
+    return input.UserInputType
+end
+
+local Assets = {}
+
+function Assets.loadLogo()
+    local asset = ""
+    pcall(function()
+        if not (writefile and isfile and getcustomasset and isfolder and makefolder) then return end
+        if not isfolder("PelaoBonoBon") then makefolder("PelaoBonoBon") end
+        if not isfolder("PelaoBonoBon/assets") then makefolder("PelaoBonoBon/assets") end
+        if not isfile(CONFIG.LOGO_PATH) then
+            local data = game:HttpGet(CONFIG.LOGO_URL)
+            if type(data) == "string" and data:sub(2, 4) == "PNG" then
+                writefile(CONFIG.LOGO_PATH, data)
+            end
+        end
+        if isfile(CONFIG.LOGO_PATH) then
+            asset = getcustomasset(CONFIG.LOGO_PATH)
+        end
+    end)
+    return asset
+end
+
+local UI = {}
+
+function UI.new(class, props)
+    local ok, obj = pcall(function()
+        local inst = Instance.new(class)
+        for k, v in pairs(props) do
+            if k ~= "Parent" then
+                inst[k] = v
+            end
+        end
+        if props.Parent then
+            inst.Parent = props.Parent
+        end
+        return inst
+    end)
+    return ok and obj or nil
+end
+
+function UI.corner(p, r)
+    if not p then return nil end
+    return UI.new("UICorner", { CornerRadius = UDim.new(0, r or 8), Parent = p })
+end
+
+function UI.stroke(p, c, th, tr)
+    if not p then return nil end
+    return UI.new("UIStroke", {
+        Color = c or T.cardborder,
+        Thickness = th or 1,
+        Transparency = tr or 0,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = p,
+    })
+end
+
+function UI.makeDraggable(frame, isBlocked)
+    if not frame or not UserInputService then return end
+    local dragging, dragStart, startPos, dragInput
+
+    frame.InputBegan:Connect(function(input)
+        if isBlocked and isBlocked() then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            safeTween(frame, 0.08, {
+                Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            }, Enum.EasingStyle.Sine)
+        end
+    end)
+end
+
+function UI.build(logoAsset, state)
+    local parentGui = nil
+    pcall(function()
+        if Services.CoreGui and Services.CoreGui.Name then
+            parentGui = Services.CoreGui
+        end
+    end)
+    if not parentGui and Players and Players.LocalPlayer then
+        parentGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") or Players.LocalPlayer:WaitForChild("PlayerGui", 10)
+    end
+
+    if parentGui and parentGui:FindFirstChild("PelaoBonoBonMenu") then
+        pcall(function() parentGui:FindFirstChild("PelaoBonoBonMenu"):Destroy() end)
+    end
+
+    local c = {}
+
+    c.gui = UI.new("ScreenGui", {
+        Name = "PelaoBonoBonMenu",
+        ResetOnSpawn = false,
+        ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+        IgnoreGuiInset = true,
+        Parent = parentGui,
+    })
+
+    -- Visual FOV circle
+    c.fovCircle = UI.new("Frame", {
+        Name = "FovCircle",
+        Size = UDim2.new(0, CONFIG.DEFAULT_FOV * 2, 0, CONFIG.DEFAULT_FOV * 2),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Visible = CONFIG.DEFAULT_FOV_ENABLED,
+        ZIndex = 5,
+        Parent = c.gui,
+    })
+    UI.corner(c.fovCircle, 999)
+    c.fovCircleStroke = UI.stroke(c.fovCircle, T.borderglow, 1.5, 0.15)
+
+    c.card = UI.new("Frame", {
+        Size = UDim2.new(0, 400, 0, 420),
+        Position = UDim2.new(0.5, 0, 0.5, 25),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = 10,
+        Parent = c.gui,
+    })
+    UI.corner(c.card, 12)
+    c.cardStroke = UI.stroke(c.card, T.cardborder, 1.2, 1)
+
+    UI.makeDraggable(c.card, function()
+        return state.draggingSlider
+    end)
+
+    c.topAccent = UI.new("Frame", {
+        Size = UDim2.new(0.35, 0, 0, 2),
+        Position = UDim2.new(0.5, 0, 0, 0),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.accent,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 15,
+        Parent = c.card,
+    })
+    UI.corner(c.topAccent, 2)
+
+    -- Intro
+    c.loadContent = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        ZIndex = 20,
+        Parent = c.card,
+    })
+
+    c.loadLogo = UI.new("ImageLabel", {
+        Size = UDim2.new(0, 105, 0, 105),
+        Position = UDim2.new(0.5, 0, 0.5, -46),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Image = logoAsset,
+        ImageTransparency = 1,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 21,
+        Parent = c.loadContent,
+    })
+
+    c.loadTitle = UI.new("TextLabel", {
+        Size = UDim2.new(0, 280, 0, 26),
+        Position = UDim2.new(0.5, 0, 0.5, 16),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Text = CONFIG.TITLE,
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 20,
+        ZIndex = 21,
+        Parent = c.loadContent,
+    })
+
+    c.loadStatus = UI.new("TextLabel", {
+        Size = UDim2.new(0, 250, 0, 14),
+        Position = UDim2.new(0.5, 0, 0.5, 42),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Text = "Initializing...",
+        TextColor3 = T.muted,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
+        ZIndex = 21,
+        Parent = c.loadContent,
+    })
+
+    c.progTrack = UI.new("Frame", {
+        Size = UDim2.new(0, 180, 0, 4),
+        Position = UDim2.new(0.5, 0, 0.5, 66),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = T.input,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 21,
+        Parent = c.loadContent,
+    })
+    UI.corner(c.progTrack, 4)
+
+    c.progFill = UI.new("Frame", {
+        Size = UDim2.new(0, 0, 1, 0),
+        BackgroundColor3 = T.accent,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 22,
+        Parent = c.progTrack,
+    })
+    UI.corner(c.progFill, 4)
+
+    -- Main Menu
+    c.mainContent = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 11,
+        Parent = c.card,
+    })
+
+    c.closeBtn = UI.new("TextButton", {
+        Size = UDim2.new(0, 24, 0, 24),
+        Position = UDim2.new(1, -12, 0, 12),
+        AnchorPoint = Vector2.new(1, 0),
+        BackgroundTransparency = 1,
+        Text = "X",
+        TextColor3 = T.muted,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 13,
+        ZIndex = 50,
+        Parent = c.mainContent,
+    })
+
+    c.closeBtn.MouseEnter:Connect(function() safeTween(c.closeBtn, 0.15, { TextColor3 = T.borderglow, Rotation = 90 }) end)
+    c.closeBtn.MouseLeave:Connect(function() safeTween(c.closeBtn, 0.15, { TextColor3 = T.muted, Rotation = 0 }) end)
+
+    c.logoImg = UI.new("ImageLabel", {
+        Size = UDim2.new(0, 75, 0, 85),
+        Position = UDim2.new(0.5, 0, 0, -6),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Image = logoAsset,
+        ImageTransparency = 1,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 12,
+        Parent = c.mainContent,
+    })
+
+    c.titleLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 22),
+        Position = UDim2.new(0.5, 0, 0, 64),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = CONFIG.TITLE,
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 17,
+        ZIndex = 12,
+        Parent = c.mainContent,
+    })
+
+    c.hSep = UI.new("Frame", {
+        Size = UDim2.new(0.85, 0, 0, 1),
+        Position = UDim2.new(0.5, 0, 0, 94),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.cardborder,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 11,
+        Parent = c.mainContent,
+    })
+
+    -- Aim Key section
+    local aimSection = UI.new("Frame", {
+        Size = UDim2.new(1, -56, 0, 64),
+        Position = UDim2.new(0.5, 0, 0, 108),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        ZIndex = 11,
+        Parent = c.mainContent,
+    })
+
+    c.aimKeyLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 16),
+        Position = UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1,
+        Text = "Aim Key",
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 12,
+        Parent = aimSection,
+    })
+
+    c.aimKeyBtn = UI.new("TextButton", {
+        Size = UDim2.new(1, 0, 0, 42),
+        Position = UDim2.new(0, 0, 0, 22),
+        BackgroundColor3 = T.input,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = aimSection,
+    })
+    UI.corner(c.aimKeyBtn, 8)
+    c.aimKeyStroke = UI.stroke(c.aimKeyBtn, T.inputborder, 1, 1)
+
+    c.aimKeyValueLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -24, 1, 0),
+        Position = UDim2.new(0.5, 0, 0, 0),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = getInputLabel(CONFIG.DEFAULT_AIM_KEY),
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        ZIndex = 13,
+        Parent = c.aimKeyBtn,
+    })
+
+    c.aimKeyBtn.MouseEnter:Connect(function()
+        safeTween(c.aimKeyBtn, 0.15, { BackgroundColor3 = T.hover })
+        safeTween(c.aimKeyStroke, 0.15, { Color = T.borderglow })
+    end)
+    c.aimKeyBtn.MouseLeave:Connect(function()
+        safeTween(c.aimKeyBtn, 0.15, { BackgroundColor3 = T.input })
+        safeTween(c.aimKeyStroke, 0.15, { Color = T.inputborder })
+    end)
+
+    -- Aim Options container
+    c.aimOptions = UI.new("Frame", {
+        Size = UDim2.new(1, -56, 0, 118),
+        Position = UDim2.new(0.5, 0, 0, 182),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.input,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Visible = true,
+        ZIndex = 11,
+        Parent = c.mainContent,
+    })
+    UI.corner(c.aimOptions, 8)
+    c.aimOptionsStroke = UI.stroke(c.aimOptions, T.inputborder, 1, 1)
+
+    -- FOV Slider (0 to 360)
+    c.fovHeaderLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.6, 0, 0, 16),
+        Position = UDim2.new(0, 12, 0, 10),
+        BackgroundTransparency = 1,
+        Text = "FOV",
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 12,
+        Parent = c.aimOptions,
+    })
+
+    c.fovValueLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.4, -12, 0, 16),
+        Position = UDim2.new(1, -12, 0, 10),
+        AnchorPoint = Vector2.new(1, 0),
+        BackgroundTransparency = 1,
+        Text = tostring(CONFIG.DEFAULT_FOV) .. " / " .. tostring(CONFIG.MAX_FOV),
+        TextColor3 = T.accentglow,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = 12,
+        Parent = c.aimOptions,
+    })
+
+    c.sliderHitbox = UI.new("TextButton", {
+        Size = UDim2.new(1, -24, 0, 24),
+        Position = UDim2.new(0.5, 0, 0, 30),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 14,
+        Parent = c.aimOptions,
+    })
+
+    c.sliderTrack = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 6),
+        Position = UDim2.new(0, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 12,
+        Parent = c.sliderHitbox,
+    })
+    UI.corner(c.sliderTrack, 3)
+    c.sliderTrackStroke = UI.stroke(c.sliderTrack, T.inputborder, 1, 1)
+
+    local initRatio = (CONFIG.DEFAULT_FOV - CONFIG.MIN_FOV) / (CONFIG.MAX_FOV - CONFIG.MIN_FOV)
+    c.sliderFill = UI.new("Frame", {
+        Size = UDim2.new(initRatio, 0, 1, 0),
+        BackgroundColor3 = T.accent,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = c.sliderTrack,
+    })
+    UI.corner(c.sliderFill, 3)
+
+    c.sliderKnob = UI.new("Frame", {
+        Size = UDim2.new(0, 14, 0, 14),
+        Position = UDim2.new(initRatio, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = T.white,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 14,
+        Parent = c.sliderTrack,
+    })
+    UI.corner(c.sliderKnob, 7)
+    c.sliderKnobStroke = UI.stroke(c.sliderKnob, T.borderglow, 1, 1)
+
+    -- Checkbox labeled "fov" below slider
+    c.fovCheckBtn = UI.new("TextButton", {
+        Size = UDim2.new(1, -24, 0, 32),
+        Position = UDim2.new(0.5, 0, 0, 74),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = c.aimOptions,
+    })
+    UI.corner(c.fovCheckBtn, 6)
+    c.fovCheckBtnStroke = UI.stroke(c.fovCheckBtn, T.cardborder, 1, 1)
+
+    c.fovBox = UI.new("Frame", {
+        Size = UDim2.new(0, 18, 0, 18),
+        Position = UDim2.new(0, 10, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = CONFIG.DEFAULT_FOV_ENABLED and T.accent or T.inputfocus,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = c.fovCheckBtn,
+    })
+    UI.corner(c.fovBox, 4)
+    c.fovBoxStroke = UI.stroke(c.fovBox, CONFIG.DEFAULT_FOV_ENABLED and T.borderglow or T.inputborder, 1, 1)
+
+    c.fovCheckMark = UI.new("TextLabel", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Text = CONFIG.DEFAULT_FOV_ENABLED and "✓" or "",
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        ZIndex = 14,
+        Parent = c.fovBox,
+    })
+
+    c.fovCheckLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -40, 1, 0),
+        Position = UDim2.new(0, 36, 0, 0),
+        BackgroundTransparency = 1,
+        Text = "fov",
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+        Parent = c.fovCheckBtn,
+    })
+
+    c.fovCheckBtn.MouseEnter:Connect(function()
+        safeTween(c.fovCheckBtn, 0.15, { BackgroundColor3 = T.hover })
+        safeTween(c.fovCheckBtnStroke, 0.15, { Color = T.borderglow })
+    end)
+    c.fovCheckBtn.MouseLeave:Connect(function()
+        safeTween(c.fovCheckBtn, 0.15, { BackgroundColor3 = T.card })
+        safeTween(c.fovCheckBtnStroke, 0.15, { Color = T.cardborder })
+    end)
+
+    -- Bottom bar with hide-menu key selector anchored to bottom-right
+    local bbar = UI.new("Frame", {
+        Size = UDim2.new(1, -56, 0, 46),
+        Position = UDim2.new(0.5, 0, 0, 360),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        ZIndex = 11,
+        Parent = c.mainContent,
+    })
+
+    c.bSep = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        Position = UDim2.new(0, 0, 0, -4),
+        BackgroundColor3 = T.cardborder,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 12,
+        Parent = bbar,
+    })
+
+    c.hideKeyBtn = UI.new("TextButton", {
+        Size = UDim2.new(0, 168, 0, 34),
+        Position = UDim2.new(1, 0, 1, 0),
+        AnchorPoint = Vector2.new(1, 1),
+        BackgroundColor3 = T.input,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = bbar,
+    })
+    UI.corner(c.hideKeyBtn, 6)
+    c.hideKeyStroke = UI.stroke(c.hideKeyBtn, T.inputborder, 1, 1)
+
+    c.hideKeyLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -12, 1, 0),
+        Position = UDim2.new(0.5, 0, 0, 0),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = "Hide Key: " .. getInputLabel(CONFIG.DEFAULT_TOGGLE_KEY),
+        TextColor3 = T.gray,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 11,
+        ZIndex = 13,
+        Parent = c.hideKeyBtn,
+    })
+
+    c.hideKeyBtn.MouseEnter:Connect(function()
+        safeTween(c.hideKeyBtn, 0.15, { BackgroundColor3 = T.hover })
+        safeTween(c.hideKeyStroke, 0.15, { Color = T.borderglow })
+    end)
+    c.hideKeyBtn.MouseLeave:Connect(function()
+        safeTween(c.hideKeyBtn, 0.15, { BackgroundColor3 = T.input })
+        safeTween(c.hideKeyStroke, 0.15, { Color = T.inputborder })
+    end)
+
+    -- Toast
+    c.toast = UI.new("Frame", {
+        Size = UDim2.new(0, 300, 0, 56),
+        Position = UDim2.new(0, 16, 0, -68),
+        AnchorPoint = Vector2.new(0, 0),
+        BackgroundColor3 = T.card,
+        BorderSizePixel = 0,
+        ZIndex = 300,
+        Parent = c.gui,
+    })
+    UI.corner(c.toast, 10)
+    UI.stroke(c.toast, T.cardborder, 1)
+
+    c.toastBar = UI.new("Frame", {
+        Size = UDim2.new(0, 3, 0.5, 0),
+        Position = UDim2.new(0, 14, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = T.accent,
+        BorderSizePixel = 0,
+        ZIndex = 301,
+        Parent = c.toast,
+    })
+    UI.corner(c.toastBar, 2)
+
+    c.toastTitle = UI.new("TextLabel", {
+        Size = UDim2.new(1, -36, 0, 16),
+        Position = UDim2.new(0, 26, 0, 10),
+        BackgroundTransparency = 1,
+        Text = "",
+        TextColor3 = T.white,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 301,
+        Parent = c.toast,
+    })
+
+    c.toastMsg = UI.new("TextLabel", {
+        Size = UDim2.new(1, -36, 0, 14),
+        Position = UDim2.new(0, 26, 0, 30),
+        BackgroundTransparency = 1,
+        Text = "",
+        TextColor3 = T.gray,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 301,
+        Parent = c.toast,
+    })
+
+    return c
+end
+
+local Menu = {}
+
+function Menu.new()
+    local self = {
+        ui = nil,
+        aimKey = CONFIG.DEFAULT_AIM_KEY,
+        toggleKey = CONFIG.DEFAULT_TOGGLE_KEY,
+        fov = CONFIG.DEFAULT_FOV,
+        fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
+        aimActive = false,
+        aimOptionsOpen = true,
+        listeningFor = nil,
+        ignoreNextClick = false,
+        draggingSlider = false,
+        menuVisible = true,
+        toastThread = nil,
+        connections = {},
+    }
+
+    function self.trackConn(conn)
+        if conn then
+            table.insert(self.connections, conn)
+        end
+        return conn
+    end
+
+    function self.notify(title, msg, color)
+        local ui = self.ui
+        if not ui or not ui.toast then return end
+        ui.toastTitle.Text = title
+        ui.toastMsg.Text = msg
+        ui.toastBar.BackgroundColor3 = color or T.accent
+
+        if self.toastThread then
+            pcall(function() task.cancel(self.toastThread) end)
+            self.toastThread = nil
+        end
+
+        safeTween(ui.toast, 0.45, { Position = UDim2.new(0, 16, 0.1, 0) }, Enum.EasingStyle.Back)
+        self.toastThread = task.delay(3.0, function()
+            if ui and ui.toast then
+                safeTween(ui.toast, 0.35, { Position = UDim2.new(0, 16, 0, -68) })
+            end
+            self.toastThread = nil
+        end)
+    end
+
+    function self.syncFovVisuals()
+        local ui = self.ui
+        if not ui or not ui.fovCircle then return end
+        local diameter = math.max(0, self.fov * 2)
+        ui.fovCircle.Size = UDim2.new(0, diameter, 0, diameter)
+        ui.fovCircle.Visible = self.fovEnabled and self.fov > 0
+
+        if UserInputService then
+            local mousePos = UserInputService:GetMouseLocation()
+            ui.fovCircle.Position = UDim2.new(0, mousePos.X, 0, mousePos.Y)
+        else
+            ui.fovCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+        end
+    end
+
+    function self.isEnemy(player)
+        local localPlayer = Players and Players.LocalPlayer
+        if not player or player == localPlayer then return false end
+
+        if CONFIG.TEAM_CHECK and localPlayer and localPlayer.Team and player.Team then
+            if player.Team == localPlayer.Team then
+                return false
+            end
+        end
+
+        local character = player.Character
+        if not character then return false end
+
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if not humanoid or humanoid.Health <= 0 then return false end
+
+        local aimPart = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+        if not aimPart or not aimPart:IsA("BasePart") then return false end
+
+        return true, aimPart
+    end
+
+    function self.getClosestEnemyPart()
+        local camera = workspace and workspace.CurrentCamera
+        if not camera or not Players then return nil end
+
+        local referencePos = UserInputService and UserInputService:GetMouseLocation()
+            or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
+
+        local bestPart = nil
+        local bestDist = math.huge
+        local maxRadius = self.fovEnabled and self.fov or math.huge
+
+        for _, player in ipairs(Players:GetPlayers()) do
+            local okEnemy, aimPart = self.isEnemy(player)
+            if okEnemy and aimPart then
+                local screenPos, onScreen = camera:WorldToViewportPoint(aimPart.Position)
+                if onScreen and screenPos.Z > 0 then
+                    local dist2D = (Vector2.new(screenPos.X, screenPos.Y) - referencePos).Magnitude
+                    if dist2D <= maxRadius and dist2D < bestDist then
+                        bestDist = dist2D
+                        bestPart = aimPart
+                    end
+                end
+            end
+        end
+
+        return bestPart
+    end
+
+    function self.stepAimbot()
+        if not self.aimActive or self.listeningFor or self.draggingSlider then return end
+        local camera = workspace and workspace.CurrentCamera
+        if not camera then return end
+
+        local targetPart = self.getClosestEnemyPart()
+        if not targetPart then return end
+
+        local camPos = camera.CFrame.Position
+        local desiredCFrame = CFrame.lookAt(camPos, targetPart.Position)
+        local alpha = math.clamp(CONFIG.AIM_SMOOTHNESS, 0.05, 1)
+        camera.CFrame = camera.CFrame:Lerp(desiredCFrame, alpha)
+    end
+
+    function self.setFov(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_FOV, CONFIG.MAX_FOV)
+        self.fov = clamped
+        local ratio = (clamped - CONFIG.MIN_FOV) / (CONFIG.MAX_FOV - CONFIG.MIN_FOV)
+
+        local ui = self.ui
+        if not ui then return end
+        ui.fovValueLabel.Text = tostring(clamped) .. " / " .. tostring(CONFIG.MAX_FOV)
+        ui.sliderFill.Size = UDim2.new(ratio, 0, 1, 0)
+        ui.sliderKnob.Position = UDim2.new(ratio, 0, 0.5, 0)
+        self.syncFovVisuals()
+    end
+
+    function self.setFovEnabled(enabled)
+        self.fovEnabled = enabled and true or false
+        local ui = self.ui
+        if not ui then return end
+        ui.fovCheckMark.Text = self.fovEnabled and "✓" or ""
+        safeTween(ui.fovBox, 0.2, { BackgroundColor3 = self.fovEnabled and T.accent or T.inputfocus })
+        safeTween(ui.fovBoxStroke, 0.2, { Color = self.fovEnabled and T.borderglow or T.inputborder })
+        self.syncFovVisuals()
+    end
+
+    function self.setAimOptionsVisible(visible)
+        self.aimOptionsOpen = visible and true or false
+        if self.ui and self.ui.aimOptions then
+            self.ui.aimOptions.Visible = self.aimOptionsOpen
+        end
+    end
+
+    function self.updateSliderFromX(posX)
+        if not self.ui or not self.ui.sliderTrack then return end
+        local track = self.ui.sliderTrack
+        local absPos = track.AbsolutePosition.X
+        local absSize = track.AbsoluteSize.X
+        if absSize <= 0 then return end
+
+        local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
+        local value = CONFIG.MIN_FOV + alpha * (CONFIG.MAX_FOV - CONFIG.MIN_FOV)
+        self.setFov(value)
+    end
+
+    function self.refreshBindLabels()
+        local ui = self.ui
+        if not ui then return end
+        if self.listeningFor == "aim" then
+            ui.aimKeyValueLabel.Text = "Press any key or mouse..."
+            ui.aimKeyValueLabel.TextColor3 = T.accentglow
+        else
+            ui.aimKeyValueLabel.Text = getInputLabel(self.aimKey)
+            ui.aimKeyValueLabel.TextColor3 = T.white
+        end
+
+        if self.listeningFor == "toggle" then
+            ui.hideKeyLabel.Text = "Press key or mouse..."
+            ui.hideKeyLabel.TextColor3 = T.accentglow
+        else
+            ui.hideKeyLabel.Text = "Hide Key: " .. getInputLabel(self.toggleKey)
+            ui.hideKeyLabel.TextColor3 = T.gray
+        end
+    end
+
+    function self.startListening(target)
+        self.listeningFor = target
+        self.ignoreNextClick = true
+        self.refreshBindLabels()
+        task.defer(function()
+            self.ignoreNextClick = false
+        end)
+    end
+
+    function self.setMenuVisible(state)
+        self.menuVisible = state and true or false
+        if self.ui and self.ui.card then
+            self.ui.card.Visible = self.menuVisible
+        end
+    end
+
+    function self.destroy()
+        self.draggingSlider = false
+        self.aimActive = false
+        for _, conn in ipairs(self.connections) do
+            pcall(function() conn:Disconnect() end)
+        end
+        table.clear(self.connections)
+        if self.ui and self.ui.gui then
+            pcall(function() self.ui.gui:Destroy() end)
+        end
+    end
+
+    function self.setupEvents()
+        local ui = self.ui
+        if not ui or not UserInputService then return end
+
+        self.trackConn(ui.closeBtn.MouseButton1Click:Connect(function()
+            self.destroy()
+        end))
+
+        self.trackConn(ui.aimKeyBtn.MouseButton1Click:Connect(function()
+            self.startListening("aim")
+        end))
+
+        self.trackConn(ui.hideKeyBtn.MouseButton1Click:Connect(function()
+            self.startListening("toggle")
+        end))
+
+        self.trackConn(ui.fovCheckBtn.MouseButton1Click:Connect(function()
+            self.setFovEnabled(not self.fovEnabled)
+        end))
+
+        self.trackConn(ui.sliderHitbox.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                self.draggingSlider = true
+                self.updateSliderFromX(input.Position.X)
+            end
+        end))
+
+        self.trackConn(UserInputService.InputChanged:Connect(function(input)
+            if self.draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                self.updateSliderFromX(input.Position.X)
+            end
+        end))
+
+        self.trackConn(UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                self.draggingSlider = false
+            end
+
+            local matched = extractBindValue(input)
+            if matched == self.aimKey then
+                self.aimActive = false
+            end
+        end))
+
+        self.trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+            if self.listeningFor then
+                if self.ignoreNextClick and input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    return
+                end
+
+                if input.KeyCode == Enum.KeyCode.Escape then
+                    self.listeningFor = nil
+                    self.refreshBindLabels()
+                    self.notify("Bind Cancelled", "Kept previous key.", T.muted)
+                    return
+                end
+
+                if isCapturableInput(input) then
+                    local chosen = extractBindValue(input)
+                    local mode = self.listeningFor
+                    self.listeningFor = nil
+
+                    if mode == "aim" then
+                        self.aimKey = chosen
+                        self.setAimOptionsVisible(true)
+                        self.notify("Aim Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
+                    elseif mode == "toggle" then
+                        self.toggleKey = chosen
+                        self.notify("Hide Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
+                    end
+
+                    self.refreshBindLabels()
+                end
+                return
+            end
+
+            local matched = extractBindValue(input)
+            if matched == self.toggleKey then
+                self.setMenuVisible(not self.menuVisible)
+                return
+            end
+
+            if gameProcessed then return end
+
+            if matched == self.aimKey then
+                self.aimActive = true
+            end
+        end))
+
+        if RunService then
+            self.trackConn(RunService.RenderStepped:Connect(function()
+                if self.fovEnabled and self.fov > 0 then
+                    self.syncFovVisuals()
+                end
+                pcall(function()
+                    self.stepAimbot()
+                end)
+            end))
+        end
+    end
+
+    function self.playIntro()
+        local ui = self.ui
+        if not ui then return end
+
+        task.spawn(function()
+            task.wait(0.15)
+
+            safeTween(ui.card, 0.5, { BackgroundTransparency = 0, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Back)
+            safeTween(ui.cardStroke, 0.5, { Transparency = 0 })
+            safeTween(ui.topAccent, 0.4, { BackgroundTransparency = 0 })
+            task.wait(0.35)
+
+            safeTween(ui.loadLogo, 0.35, { ImageTransparency = 0 })
+            task.wait(0.15)
+            safeTween(ui.loadTitle, 0.3, { TextTransparency = 0 })
+            task.wait(0.1)
+            safeTween(ui.loadStatus, 0.25, { TextTransparency = 0 })
+            safeTween(ui.progTrack, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.progFill, 0.25, { BackgroundTransparency = 0 })
+            task.wait(0.2)
+
+            ui.loadStatus.Text = "Preparing interface..."
+            safeTween(ui.progFill, 0.4, { Size = UDim2.new(0.85, 0, 1, 0) }, Enum.EasingStyle.Sine)
+            task.wait(0.4)
+
+            ui.loadStatus.Text = "Ready"
+            safeTween(ui.progFill, 0.25, { Size = UDim2.new(1, 0, 1, 0) }, Enum.EasingStyle.Sine)
+            task.wait(0.3)
+
+            safeTween(ui.loadLogo, 0.25, { ImageTransparency = 1 })
+            safeTween(ui.loadTitle, 0.25, { TextTransparency = 1 })
+            safeTween(ui.loadStatus, 0.25, { TextTransparency = 1 })
+            safeTween(ui.progTrack, 0.25, { BackgroundTransparency = 1 })
+            safeTween(ui.progFill, 0.25, { BackgroundTransparency = 1 })
+            task.wait(0.3)
+
+            ui.loadContent.Visible = false
+            ui.mainContent.Visible = true
+
+            safeTween(ui.logoImg, 0.3, { ImageTransparency = 0 })
+            safeTween(ui.titleLabel, 0.3, { TextTransparency = 0 })
+            safeTween(ui.closeBtn, 0.3, { TextTransparency = 0 })
+            task.wait(0.05)
+
+            safeTween(ui.hSep, 0.25, { BackgroundTransparency = 0 })
+            task.wait(0.05)
+
+            safeTween(ui.aimKeyLabel, 0.25, { TextTransparency = 0 })
+            safeTween(ui.aimKeyBtn, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.aimKeyStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.aimKeyValueLabel, 0.25, { TextTransparency = 0 })
+            task.wait(0.05)
+
+            safeTween(ui.aimOptions, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.aimOptionsStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.fovHeaderLabel, 0.25, { TextTransparency = 0 })
+            safeTween(ui.fovValueLabel, 0.25, { TextTransparency = 0 })
+            safeTween(ui.sliderTrack, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.sliderTrackStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.sliderFill, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.sliderKnob, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.sliderKnobStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.fovCheckBtn, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.fovCheckBtnStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.fovBox, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.fovBoxStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.fovCheckMark, 0.25, { TextTransparency = 0 })
+            safeTween(ui.fovCheckLabel, 0.25, { TextTransparency = 0 })
+            task.wait(0.05)
+
+            safeTween(ui.bSep, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.hideKeyBtn, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.hideKeyStroke, 0.25, { Transparency = 0 })
+            safeTween(ui.hideKeyLabel, 0.25, { TextTransparency = 0 })
+        end)
+    end
+
+    function self.init()
+        local logoAsset = Assets.loadLogo()
+        self.ui = UI.build(logoAsset, self)
+        self.setFov(self.fov)
+        self.setFovEnabled(self.fovEnabled)
+        self.setupEvents()
+        self.playIntro()
+    end
+
+    return self
+end
+
+local menu = Menu.new()
+pcall(function()
+    menu.init()
+end)
