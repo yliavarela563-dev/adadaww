@@ -16,7 +16,7 @@ local TweenService = Services.TweenService
 local UserInputService = Services.UserInputService
 local RunService = Services.RunService
 local Players = Services.Players
-local ProximityPromptService = Services.ProximityPromptService
+local Lighting = Services.Lighting
 
 local CONFIG = {
     TITLE = "Los Chupa Zorra",
@@ -32,7 +32,9 @@ local CONFIG = {
     DEFAULT_DELETE_STRUCT_KEY = Enum.KeyCode.G,
     DELETE_RAY_RANGE = 220,
     DEFAULT_INSTANT_RESPAWN = true,
-    DEFAULT_FAST_PROMPT = true,
+    DEFAULT_AUTO_LOOT = false,
+    DEFAULT_NO_RAGDOLL = true,
+    DEFAULT_FULLBRIGHT = false,
     DEFAULT_NO_FALL = true,
     DEFAULT_VEH_BOOST = false,
     DEFAULT_FOV = 90,
@@ -73,6 +75,10 @@ local T = {
 local FLOOR_NAME_PATTERNS = {
     "floor", "ground", "baseplate", "piso", "suelo",
     "road", "street", "sidewalk", "ceiling", "roof", "techo", "terrain",
+}
+
+local LOOT_NAME_PATTERNS = {
+    "cash", "money", "dollar", "bill", "drop", "loot", "bag", "crate", "ammo", "gun", "weapon",
 }
 
 local function formatElapsed(seconds)
@@ -214,7 +220,6 @@ function UI.makeDraggable(frame, isBlocked)
     end)
 end
 
--- Exclusive button style with left accent bar and glowing border
 local function styleExclusiveButton(btn, stroke, textSize, textAlign)
     UI.corner(btn, 7)
     local leftBar = UI.new("Frame", {
@@ -627,7 +632,6 @@ function UI.build(logoAsset, state)
         Parent = c.card,
     })
 
-    -- Tabs bar
     c.tabBar = UI.new("Frame", {
         Size = UDim2.new(1, -36, 0, 32),
         Position = UDim2.new(0.5, 0, 0, 64),
@@ -750,7 +754,6 @@ function UI.build(logoAsset, state)
         " st"
     )
 
-    -- Aimbot Whitelist section
     UI.new("TextLabel", {
         Size = UDim2.new(1, -24, 0, 14),
         Position = UDim2.new(0.5, 0, 0, 262),
@@ -780,7 +783,7 @@ function UI.build(logoAsset, state)
     UI.corner(c.whitelistScroll, 6)
     UI.stroke(c.whitelistScroll, T.inputborder, 1, 0)
 
-    c.whitelistListLayout = UI.new("UIListLayout", {
+    UI.new("UIListLayout", {
         Padding = UDim.new(0, 4),
         SortOrder = Enum.SortOrder.Name,
         Parent = c.whitelistScroll,
@@ -868,8 +871,8 @@ function UI.build(logoAsset, state)
     local sbxPage = c.tabPages.SBX
 
     c.deleteStructBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 30),
-        Position = UDim2.new(0.5, 0, 0, 12),
+        Size = UDim2.new(1, -24, 0, 28),
+        Position = UDim2.new(0.5, 0, 0, 10),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.card,
         BorderSizePixel = 0,
@@ -883,8 +886,8 @@ function UI.build(logoAsset, state)
     c.deleteStructLabel.Text = "Delete Wall Key: " .. getInputLabel(CONFIG.DEFAULT_DELETE_STRUCT_KEY)
 
     UI.new("TextLabel", {
-        Size = UDim2.new(1, -24, 0, 14),
-        Position = UDim2.new(0.5, 0, 0, 45),
+        Size = UDim2.new(1, -24, 0, 13),
+        Position = UDim2.new(0.5, 0, 0, 40),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         Text = "Hold: Red Wall Only (Floor Blocked) • Release: Delete",
@@ -895,13 +898,15 @@ function UI.build(logoAsset, state)
         Parent = sbxPage,
     })
 
-    c.instantRespawnSwitch = createSwitchRow(sbxPage, "Instant Respawn (No Death Wait)", CONFIG.DEFAULT_INSTANT_RESPAWN, 66)
-    c.fastPromptSwitch = createSwitchRow(sbxPage, "Instant Interact / Prompts", CONFIG.DEFAULT_FAST_PROMPT, 102)
-    c.noFallSwitch = createSwitchRow(sbxPage, "Anti Fall Damage", CONFIG.DEFAULT_NO_FALL, 138)
+    c.instantRespawnSwitch = createSwitchRow(sbxPage, "Instant Respawn (No Death Wait)", CONFIG.DEFAULT_INSTANT_RESPAWN, 58)
+    c.autoLootSwitch = createSwitchRow(sbxPage, "Auto Loot / Drop Magnet", CONFIG.DEFAULT_AUTO_LOOT, 92)
+    c.noRagdollSwitch = createSwitchRow(sbxPage, "Anti Ragdoll", CONFIG.DEFAULT_NO_RAGDOLL, 126)
+    c.fullbrightSwitch = createSwitchRow(sbxPage, "Fullbright (Map Vision)", CONFIG.DEFAULT_FULLBRIGHT, 160)
+    c.noFallSwitch = createSwitchRow(sbxPage, "Anti Fall Damage", CONFIG.DEFAULT_NO_FALL, 194)
 
     c.respawnNowBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 32),
-        Position = UDim2.new(0.5, 0, 0, 178),
+        Size = UDim2.new(1, -24, 0, 30),
+        Position = UDim2.new(0.5, 0, 0, 234),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.card,
         BorderSizePixel = 0,
@@ -915,8 +920,8 @@ function UI.build(logoAsset, state)
     c.respawnNowLabel.Text = "Force Respawn Now"
 
     c.clearJunkBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 32),
-        Position = UDim2.new(0.5, 0, 0, 218),
+        Size = UDim2.new(1, -24, 0, 30),
+        Position = UDim2.new(0.5, 0, 0, 272),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.card,
         BorderSizePixel = 0,
@@ -1000,7 +1005,6 @@ function UI.build(logoAsset, state)
     c.clearWhitelistLabel = styleExclusiveButton(c.clearWhitelistBtn, c.clearWhitelistStroke, 11, Enum.TextXAlignment.Center)
     c.clearWhitelistLabel.Text = "Clear Aimbot Whitelist"
 
-    -- Bottom footer bar
     local bbar = UI.new("Frame", {
         Size = UDim2.new(1, -36, 0, 32),
         Position = UDim2.new(0.5, 0, 1, -10),
@@ -1091,8 +1095,11 @@ function Menu.new()
         deleteStructHeld = false,
         hoveredStructureTarget = nil,
         instantRespawn = CONFIG.DEFAULT_INSTANT_RESPAWN,
-        fastPrompt = CONFIG.DEFAULT_FAST_PROMPT,
+        autoLoot = CONFIG.DEFAULT_AUTO_LOOT,
+        noRagdoll = CONFIG.DEFAULT_NO_RAGDOLL,
+        fullbright = CONFIG.DEFAULT_FULLBRIGHT,
         noFallDamage = CONFIG.DEFAULT_NO_FALL,
+        savedLighting = nil,
         fov = CONFIG.DEFAULT_FOV,
         fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
         smooth = CONFIG.DEFAULT_SMOOTH,
@@ -1111,7 +1118,7 @@ function Menu.new()
         initialPlaceId = game.PlaceId,
         sessionStartClock = os.clock(),
         lastDeathRespawnClock = 0,
-        lastFallPos = nil,
+        lastLootScanClock = 0,
         toastThread = nil,
         connections = {},
         espCache = {},
@@ -1265,6 +1272,38 @@ function Menu.new()
         })
     end
 
+    function self.setFullbright(enabled)
+        self.fullbright = enabled and true or false
+        if self.ui then
+            self.setSwitchVisual(self.ui.fullbrightSwitch, self.fullbright)
+        end
+        if not Lighting then return end
+        pcall(function()
+            if self.fullbright then
+                if not self.savedLighting then
+                    self.savedLighting = {
+                        Brightness = Lighting.Brightness,
+                        ClockTime = Lighting.ClockTime,
+                        GlobalShadows = Lighting.GlobalShadows,
+                        Ambient = Lighting.Ambient,
+                        OutdoorAmbient = Lighting.OutdoorAmbient,
+                    }
+                end
+                Lighting.Brightness = 2.5
+                Lighting.ClockTime = 14
+                Lighting.GlobalShadows = false
+                Lighting.Ambient = Color3.fromRGB(200, 200, 200)
+                Lighting.OutdoorAmbient = Color3.fromRGB(200, 200, 200)
+            elseif self.savedLighting then
+                Lighting.Brightness = self.savedLighting.Brightness
+                Lighting.ClockTime = self.savedLighting.ClockTime
+                Lighting.GlobalShadows = self.savedLighting.GlobalShadows
+                Lighting.Ambient = self.savedLighting.Ambient
+                Lighting.OutdoorAmbient = self.savedLighting.OutdoorAmbient
+            end
+        end)
+    end
+
     function self.syncFovVisuals()
         local ui = self.ui
         if not ui or not ui.fovCircle then return end
@@ -1373,7 +1412,6 @@ function Menu.new()
         return nil, nil
     end
 
-    -- Normal car flight: W/A/S/D horizontal movement + E up / Q down
     function self.stepCarFly(dt)
         local rootPart, vehicleModel = self.getVehicleRoot()
         if not rootPart then return end
@@ -1444,21 +1482,43 @@ function Menu.new()
         pcall(function() char:BreakJoints() end)
     end
 
-    function self.stepSbxFeatures()
-        if self.fastPrompt and ProximityPromptService then
-            pcall(function()
-                for _, obj in ipairs(workspace:GetDescendants()) do
-                    if obj:IsA("ProximityPrompt") and obj.HoldDuration > 0 then
-                        obj.HoldDuration = 0
-                    end
+    function self.isLootCandidate(inst)
+        if not inst or not inst:IsA("BasePart") or inst.Anchored then return false end
+        if inst.Parent and inst.Parent:FindFirstChildOfClass("Humanoid") then return false end
+        if Players then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr.Character and inst:IsDescendantOf(plr.Character) then
+                    return false
                 end
-            end)
+            end
         end
+        local nameLower = string.lower(inst.Name)
+        for _, pat in ipairs(LOOT_NAME_PATTERNS) do
+            if string.find(nameLower, pat, 1, true) then
+                return true
+            end
+        end
+        if inst:FindFirstChildOfClass("ProximityPrompt") then
+            return true
+        end
+        return false
+    end
 
+    function self.stepSbxFeatures()
         local localPlayer = Players and Players.LocalPlayer
         local char = localPlayer and localPlayer.Character
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         local hrp = char and char:FindFirstChild("HumanoidRootPart")
+
+        if self.noRagdoll and hum and hrp then
+            pcall(function()
+                hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+                hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+                if hum.PlatformStand and not hum.SeatPart then
+                    hum.PlatformStand = false
+                end
+            end)
+        end
 
         if self.noFallDamage and hum and hrp then
             pcall(function()
@@ -1468,6 +1528,23 @@ function Menu.new()
                     end
                 end
             end)
+        end
+
+        if self.autoLoot and hrp and workspace then
+            local now = os.clock()
+            if (now - self.lastLootScanClock) >= 0.35 then
+                self.lastLootScanClock = now
+                pcall(function()
+                    for _, desc in ipairs(workspace:GetDescendants()) do
+                        if self.isLootCandidate(desc) then
+                            local dist = (desc.Position - hrp.Position).Magnitude
+                            if dist <= 32 then
+                                desc.CFrame = hrp.CFrame
+                            end
+                        end
+                    end
+                end)
+            end
         end
 
         if self.instantRespawn and hum and hum.Health <= 0 then
@@ -2075,9 +2152,18 @@ function Menu.new()
             self.setSwitchVisual(ui.instantRespawnSwitch, self.instantRespawn)
         end))
 
-        self.trackConn(ui.fastPromptSwitch.btn.MouseButton1Click:Connect(function()
-            self.fastPrompt = not self.fastPrompt
-            self.setSwitchVisual(ui.fastPromptSwitch, self.fastPrompt)
+        self.trackConn(ui.autoLootSwitch.btn.MouseButton1Click:Connect(function()
+            self.autoLoot = not self.autoLoot
+            self.setSwitchVisual(ui.autoLootSwitch, self.autoLoot)
+        end))
+
+        self.trackConn(ui.noRagdollSwitch.btn.MouseButton1Click:Connect(function()
+            self.noRagdoll = not self.noRagdoll
+            self.setSwitchVisual(ui.noRagdollSwitch, self.noRagdoll)
+        end))
+
+        self.trackConn(ui.fullbrightSwitch.btn.MouseButton1Click:Connect(function()
+            self.setFullbright(not self.fullbright)
         end))
 
         self.trackConn(ui.noFallSwitch.btn.MouseButton1Click:Connect(function()
@@ -2132,7 +2218,7 @@ function Menu.new()
         end))
 
         self.trackConn(ui.espDistSlider.hitbox.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType.Touch then
                 self.activeSlider = "espDist"
                 self.updateActiveSliderFromX(input.Position.X)
             end
@@ -2299,7 +2385,9 @@ function Menu.new()
         self.setCarFlyEnabled(self.carFlyEnabled)
         self.setSwitchVisual(self.ui.vehBoostSwitch, self.vehBoostEnabled)
         self.setSwitchVisual(self.ui.instantRespawnSwitch, self.instantRespawn)
-        self.setSwitchVisual(self.ui.fastPromptSwitch, self.fastPrompt)
+        self.setSwitchVisual(self.ui.autoLootSwitch, self.autoLoot)
+        self.setSwitchVisual(self.ui.noRagdollSwitch, self.noRagdoll)
+        self.setFullbright(self.fullbright)
         self.setSwitchVisual(self.ui.noFallSwitch, self.noFallDamage)
         self.setFovEnabled(self.fovEnabled)
         self.setEspEnabled(self.espEnabled)
