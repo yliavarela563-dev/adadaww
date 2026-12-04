@@ -386,7 +386,7 @@ function UI.build(logoAsset, state)
     })
 
     c.selectHighlight = UI.new("Highlight", {
-        Name = "DeleteTargetHighlight",
+        Name = "DeleteWallHighlight",
         FillColor = T.red,
         OutlineColor = T.red,
         FillTransparency = 0.35,
@@ -809,7 +809,7 @@ function UI.build(logoAsset, state)
         Position = UDim2.new(0.5, 0, 0, 0),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Select & Delete Key: " .. getInputLabel(CONFIG.DEFAULT_DELETE_STRUCT_KEY),
+        Text = "Delete Wall Key: " .. getInputLabel(CONFIG.DEFAULT_DELETE_STRUCT_KEY),
         TextColor3 = T.white,
         TextTransparency = 1,
         Font = Enum.Font.GothamSemibold,
@@ -832,7 +832,7 @@ function UI.build(logoAsset, state)
         Position = UDim2.new(0.5, 0, 0, 374),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Hold Key: Red Preview • Release: Delete Selected",
+        Text = "Hold Key: Red Wall Only • Release: Delete Wall",
         TextColor3 = T.muted,
         TextTransparency = 1,
         Font = Enum.Font.GothamMedium,
@@ -1150,6 +1150,7 @@ function Menu.new()
         return nil, nil
     end
 
+    -- Velocity-based vehicle flight to avoid CFrame teleport flags in anticheat systems
     function self.stepCarFly(dt)
         if not self.carFlyEnabled or not self.carFlyHeld or self.listeningFor or self.activeSlider then return end
         local camera = workspace and workspace.CurrentCamera
@@ -1185,26 +1186,33 @@ function Menu.new()
             flatRight = Vector3.new(1, 0, 0)
         end
 
-        local dir = (flatLook * moveForward) + (flatRight * moveRight) + Vector3.new(0, moveUp, 0)
-        if dir.Magnitude > 0 then
-            dir = dir.Unit
-        end
-
-        local speedStudsPerSec = self.carFlySpeed * 6
-        local stepDelta = dir * speedStudsPerSec * math.clamp(dt or 0.016, 0.001, 0.05)
-
-        local currentRot = rootPart.CFrame - rootPart.CFrame.Position
-        local newPos = rootPart.Position + stepDelta
-        local targetCFrame = CFrame.new(newPos) * currentRot
-
-        if vehicleModel and vehicleModel.PrimaryPart == rootPart then
-            vehicleModel:PivotTo(targetCFrame)
+        local horizDir = (flatLook * moveForward) + (flatRight * moveRight)
+        if horizDir.Magnitude > 0.001 then
+            horizDir = horizDir.Unit
         else
-            rootPart.CFrame = targetCFrame
+            horizDir = Vector3.zero
         end
 
-        rootPart.AssemblyLinearVelocity = Vector3.zero
-        rootPart.AssemblyAngularVelocity = Vector3.zero
+        local speedStudsPerSec = self.carFlySpeed * 4.5
+        local targetVx = horizDir.X * speedStudsPerSec
+        local targetVz = horizDir.Z * speedStudsPerSec
+
+        -- Compensate gravity slightly when hovering or moving horizontally so the vehicle floats smoothly
+        local gravityComp = (workspace and workspace.Gravity or 196.2) * math.clamp(dt or 0.016, 0.001, 0.05) * 0.35
+        local targetVy = (moveUp * speedStudsPerSec * 0.85) + gravityComp
+
+        local currentVel = rootPart.AssemblyLinearVelocity
+        local blend = math.clamp((dt or 0.016) * 14, 0.1, 0.85)
+        local nextVel = Vector3.new(
+            currentVel.X + (targetVx - currentVel.X) * blend,
+            currentVel.Y + (targetVy - currentVel.Y) * blend,
+            currentVel.Z + (targetVz - currentVel.Z) * blend
+        )
+
+        rootPart.AssemblyLinearVelocity = nextVel
+        if vehicleModel and vehicleModel.PrimaryPart and vehicleModel.PrimaryPart ~= rootPart then
+            vehicleModel.PrimaryPart.AssemblyLinearVelocity = nextVel
+        end
     end
 
     function self.isProtectedFromDelete(inst)
@@ -1225,8 +1233,21 @@ function Menu.new()
         return false
     end
 
-    function self.resolveDeletableTarget(hitPart)
-        if not hitPart or self.isProtectedFromDelete(hitPart) then
+    -- Only targets vertical walls/structures, excluding floors/ground surfaces
+    function self.resolveDeletableWallTarget(hitPart, hitNormal)
+        if not hitPart or not hitPart:IsA("BasePart") or self.isProtectedFromDelete(hitPart) then
+            return nil
+        end
+
+        -- Exclude horizontal floor/ceiling normals
+        if hitNormal and math.abs(hitNormal.Y) > 0.55 then
+            return nil
+        end
+
+        -- Exclude wide flat floor/road slabs
+        local sz = hitPart.Size
+        local maxHorizontal = math.max(sz.X, sz.Z)
+        if sz.Y < 1.25 and maxHorizontal > (sz.Y * 5) then
             return nil
         end
 
@@ -1234,7 +1255,21 @@ function Menu.new()
         local ancestorModel = hitPart:FindFirstAncestorOfClass("Model")
         if ancestorModel and ancestorModel ~= workspace and not self.isProtectedFromDelete(ancestorModel) then
             if not ancestorModel:FindFirstChildOfClass("Humanoid") then
-                target = ancestorModel
+                local totalParts = 0
+                local verticalParts = 0
+                for _, desc in ipairs(ancestorModel:GetDescendants()) do
+                    if desc:IsA("BasePart") then
+                        totalParts += 1
+                        local dSize = desc.Size
+                        local dMaxH = math.max(dSize.X, dSize.Z)
+                        if not (dSize.Y < 1.25 and dMaxH > (dSize.Y * 5)) then
+                            verticalParts += 1
+                        end
+                    end
+                end
+                if totalParts > 0 and verticalParts == totalParts and totalParts <= 12 then
+                    target = ancestorModel
+                end
             end
         end
 
@@ -1288,7 +1323,7 @@ function Menu.new()
         local params = RaycastParams.new()
         params.FilterType = Enum.RaycastFilterType.Exclude
         params.FilterDescendantsInstances = ignoreList
-        params.IgnoreWater = false
+        params.IgnoreWater = true
 
         local ok, result = pcall(function()
             return workspace:Raycast(origin, direction, params)
@@ -1299,7 +1334,7 @@ function Menu.new()
             return
         end
 
-        local candidate = self.resolveDeletableTarget(result.Instance)
+        local candidate = self.resolveDeletableWallTarget(result.Instance, result.Normal)
         self.setHighlightedStructure(candidate)
     end
 
@@ -1315,7 +1350,7 @@ function Menu.new()
             target:Destroy()
         end)
         if ok then
-            self.notify("Structure Deleted", "Removed: " .. tostring(targetName), T.red)
+            self.notify("Wall Deleted", "Removed: " .. tostring(targetName), T.red)
         end
     end
 
@@ -1663,7 +1698,7 @@ function Menu.new()
             ui.deleteStructLabel.Text = "Delete Key: Press key or mouse..."
             ui.deleteStructLabel.TextColor3 = T.accentglow
         else
-            ui.deleteStructLabel.Text = "Select & Delete Key: " .. getInputLabel(self.deleteStructKey)
+            ui.deleteStructLabel.Text = "Delete Wall Key: " .. getInputLabel(self.deleteStructKey)
             ui.deleteStructLabel.TextColor3 = T.white
         end
 
@@ -1837,7 +1872,7 @@ function Menu.new()
                         self.deleteStructKey = chosen
                         self.deleteStructHeld = false
                         self.setHighlightedStructure(nil)
-                        self.notify("Delete Key Updated", "Hold to select: " .. getInputLabel(chosen), T.green)
+                        self.notify("Delete Key Updated", "Hold to select wall: " .. getInputLabel(chosen), T.green)
                     elseif mode == "toggle" then
                         self.toggleKey = chosen
                         self.notify("Hide Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
