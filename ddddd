@@ -65,6 +65,11 @@ local T = {
     black       = Color3.fromRGB(0, 0, 0),
 }
 
+local FLOOR_NAME_PATTERNS = {
+    "floor", "ground", "baseplate", "piso", "suelo",
+    "road", "street", "sidewalk", "ceiling", "roof", "techo", "terrain",
+}
+
 local function safeTween(obj, dur, props, style, dir)
     if not obj or not TweenService then return nil end
     local ok, tw = pcall(function()
@@ -832,7 +837,7 @@ function UI.build(logoAsset, state)
         Position = UDim2.new(0.5, 0, 0, 374),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Hold Key: Red Wall Only • Release: Delete Wall",
+        Text = "Hold Key: Red Wall Only (No Floor) • Release: Delete",
         TextColor3 = T.muted,
         TextTransparency = 1,
         Font = Enum.Font.GothamMedium,
@@ -1150,7 +1155,6 @@ function Menu.new()
         return nil, nil
     end
 
-    -- Velocity-based vehicle flight to avoid CFrame teleport flags in anticheat systems
     function self.stepCarFly(dt)
         if not self.carFlyEnabled or not self.carFlyHeld or self.listeningFor or self.activeSlider then return end
         local camera = workspace and workspace.CurrentCamera
@@ -1197,7 +1201,6 @@ function Menu.new()
         local targetVx = horizDir.X * speedStudsPerSec
         local targetVz = horizDir.Z * speedStudsPerSec
 
-        -- Compensate gravity slightly when hovering or moving horizontally so the vehicle floats smoothly
         local gravityComp = (workspace and workspace.Gravity or 196.2) * math.clamp(dt or 0.016, 0.001, 0.05) * 0.35
         local targetVy = (moveUp * speedStudsPerSec * 0.85) + gravityComp
 
@@ -1213,6 +1216,42 @@ function Menu.new()
         if vehicleModel and vehicleModel.PrimaryPart and vehicleModel.PrimaryPart ~= rootPart then
             vehicleModel.PrimaryPart.AssemblyLinearVelocity = nextVel
         end
+    end
+
+    function self.hasFloorName(inst)
+        if not inst or not inst.Name then return false end
+        local lowerName = string.lower(inst.Name)
+        for _, pat in ipairs(FLOOR_NAME_PATTERNS) do
+            if string.find(lowerName, pat, 1, true) then
+                return true
+            end
+        end
+        return false
+    end
+
+    function self.isFloorLikePart(part)
+        if not part or not part:IsA("BasePart") then return true end
+        if self.hasFloorName(part) then return true end
+
+        local sz = part.Size
+        local maxHorizontal = math.max(sz.X, sz.Z)
+        -- Thin, wide horizontal slabs (floors, decks, roads, sidewalks)
+        if sz.Y < 2.5 and maxHorizontal > (sz.Y * 2.2) then
+            return true
+        end
+
+        -- Check if top surface is at/below player's feet and extends horizontally
+        local localPlayer = Players and Players.LocalPlayer
+        local hrp = localPlayer and localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if hrp and hrp:IsA("BasePart") then
+            local feetY = hrp.Position.Y - (hrp.Size.Y * 0.5) - 2.4
+            local topY = part.Position.Y + (sz.Y * 0.5)
+            if topY <= (feetY + 0.75) and maxHorizontal > 6 then
+                return true
+            end
+        end
+
+        return false
     end
 
     function self.isProtectedFromDelete(inst)
@@ -1233,41 +1272,35 @@ function Menu.new()
         return false
     end
 
-    -- Only targets vertical walls/structures, excluding floors/ground surfaces
+    -- Strictly selects vertical wall parts only; never selects floors or models containing floors
     function self.resolveDeletableWallTarget(hitPart, hitNormal)
         if not hitPart or not hitPart:IsA("BasePart") or self.isProtectedFromDelete(hitPart) then
             return nil
         end
 
-        -- Exclude horizontal floor/ceiling normals
-        if hitNormal and math.abs(hitNormal.Y) > 0.55 then
+        if hitNormal and (hitNormal.Y > 0.22 or math.abs(hitNormal.Y) > 0.32) then
             return nil
         end
 
-        -- Exclude wide flat floor/road slabs
-        local sz = hitPart.Size
-        local maxHorizontal = math.max(sz.X, sz.Z)
-        if sz.Y < 1.25 and maxHorizontal > (sz.Y * 5) then
+        if self.isFloorLikePart(hitPart) then
             return nil
         end
 
         local target = hitPart
         local ancestorModel = hitPart:FindFirstAncestorOfClass("Model")
         if ancestorModel and ancestorModel ~= workspace and not self.isProtectedFromDelete(ancestorModel) then
-            if not ancestorModel:FindFirstChildOfClass("Humanoid") then
+            if not self.hasFloorName(ancestorModel) and not ancestorModel:FindFirstChildOfClass("Humanoid") then
                 local totalParts = 0
-                local verticalParts = 0
+                local safeWallParts = 0
                 for _, desc in ipairs(ancestorModel:GetDescendants()) do
                     if desc:IsA("BasePart") then
                         totalParts += 1
-                        local dSize = desc.Size
-                        local dMaxH = math.max(dSize.X, dSize.Z)
-                        if not (dSize.Y < 1.25 and dMaxH > (dSize.Y * 5)) then
-                            verticalParts += 1
+                        if not self.isFloorLikePart(desc) then
+                            safeWallParts += 1
                         end
                     end
                 end
-                if totalParts > 0 and verticalParts == totalParts and totalParts <= 12 then
+                if totalParts > 0 and safeWallParts == totalParts and totalParts <= 8 then
                     target = ancestorModel
                 end
             end
@@ -1342,6 +1375,10 @@ function Menu.new()
         local target = self.hoveredStructureTarget
         self.setHighlightedStructure(nil)
         if not target or not target.Parent or self.isProtectedFromDelete(target) then
+            return
+        end
+
+        if target:IsA("BasePart") and self.isFloorLikePart(target) then
             return
         end
 
