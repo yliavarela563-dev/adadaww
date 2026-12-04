@@ -27,7 +27,14 @@ local CONFIG = {
     MIN_FOV = 0,
     MAX_FOV = 360,
     DEFAULT_FOV_ENABLED = false,
-    AIM_SMOOTHNESS = 0.25, -- 0.05 (muy suave) a 1.0 (instantáneo)
+    DEFAULT_SMOOTH = 0,
+    MIN_SMOOTH = 0,
+    MAX_SMOOTH = 15,
+    DEFAULT_ESP_ENABLED = false,
+    DEFAULT_ESP_DISTANCE = 350,
+    MIN_ESP_DISTANCE = 25,
+    MAX_ESP_DISTANCE = 1500,
+    ESP_REFRESH_INTERVAL = 0.25,
     TEAM_CHECK = true,
 }
 
@@ -181,6 +188,165 @@ function UI.makeDraggable(frame, isBlocked)
     end)
 end
 
+local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos, unitSuffix)
+    local row = {}
+    row.frame = UI.new("Frame", {
+        Size = UDim2.new(1, -24, 0, 42),
+        Position = UDim2.new(0.5, 0, 0, yPos),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        ZIndex = 12,
+        Parent = parent,
+    })
+
+    row.titleLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.55, 0, 0, 16),
+        Position = UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1,
+        Text = titleText,
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 12,
+        Parent = row.frame,
+    })
+
+    row.valueLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.45, 0, 0, 16),
+        Position = UDim2.new(1, 0, 0, 0),
+        AnchorPoint = Vector2.new(1, 0),
+        BackgroundTransparency = 1,
+        Text = tostring(initVal) .. (unitSuffix or ""),
+        TextColor3 = T.accentglow,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = 12,
+        Parent = row.frame,
+    })
+
+    row.hitbox = UI.new("TextButton", {
+        Size = UDim2.new(1, 0, 0, 22),
+        Position = UDim2.new(0, 0, 0, 18),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 14,
+        Parent = row.frame,
+    })
+
+    row.track = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 6),
+        Position = UDim2.new(0, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 12,
+        Parent = row.hitbox,
+    })
+    UI.corner(row.track, 3)
+    row.trackStroke = UI.stroke(row.track, T.inputborder, 1, 1)
+
+    local ratio = math.clamp((initVal - minVal) / (maxVal - minVal), 0, 1)
+
+    row.fill = UI.new("Frame", {
+        Size = UDim2.new(ratio, 0, 1, 0),
+        BackgroundColor3 = T.accent,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = row.track,
+    })
+    UI.corner(row.fill, 3)
+
+    row.knob = UI.new("Frame", {
+        Size = UDim2.new(0, 14, 0, 14),
+        Position = UDim2.new(ratio, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = T.white,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 14,
+        Parent = row.track,
+    })
+    UI.corner(row.knob, 7)
+    row.knobStroke = UI.stroke(row.knob, T.borderglow, 1, 1)
+
+    return row
+end
+
+local function createCheckboxRow(parent, labelText, defaultChecked, yPos)
+    local cb = {}
+    cb.button = UI.new("TextButton", {
+        Size = UDim2.new(1, -24, 0, 30),
+        Position = UDim2.new(0.5, 0, 0, yPos),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.card,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = parent,
+    })
+    UI.corner(cb.button, 6)
+    cb.buttonStroke = UI.stroke(cb.button, T.cardborder, 1, 1)
+
+    cb.box = UI.new("Frame", {
+        Size = UDim2.new(0, 18, 0, 18),
+        Position = UDim2.new(0, 10, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = defaultChecked and T.accent or T.inputfocus,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = cb.button,
+    })
+    UI.corner(cb.box, 4)
+    cb.boxStroke = UI.stroke(cb.box, defaultChecked and T.borderglow or T.inputborder, 1, 1)
+
+    cb.mark = UI.new("TextLabel", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Text = defaultChecked and "✓" or "",
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        ZIndex = 14,
+        Parent = cb.box,
+    })
+
+    cb.label = UI.new("TextLabel", {
+        Size = UDim2.new(1, -40, 1, 0),
+        Position = UDim2.new(0, 36, 0, 0),
+        BackgroundTransparency = 1,
+        Text = labelText,
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+        Parent = cb.button,
+    })
+
+    cb.button.MouseEnter:Connect(function()
+        safeTween(cb.button, 0.15, { BackgroundColor3 = T.hover })
+        safeTween(cb.buttonStroke, 0.15, { Color = T.borderglow })
+    end)
+    cb.button.MouseLeave:Connect(function()
+        safeTween(cb.button, 0.15, { BackgroundColor3 = T.card })
+        safeTween(cb.buttonStroke, 0.15, { Color = T.cardborder })
+    end)
+
+    return cb
+end
+
 function UI.build(logoAsset, state)
     local parentGui = nil
     pcall(function()
@@ -206,7 +372,11 @@ function UI.build(logoAsset, state)
         Parent = parentGui,
     })
 
-    -- Visual FOV circle
+    c.espFolder = UI.new("Folder", {
+        Name = "PelaoBonoBonESP",
+        Parent = c.gui,
+    })
+
     c.fovCircle = UI.new("Frame", {
         Name = "FovCircle",
         Size = UDim2.new(0, CONFIG.DEFAULT_FOV * 2, 0, CONFIG.DEFAULT_FOV * 2),
@@ -221,7 +391,7 @@ function UI.build(logoAsset, state)
     c.fovCircleStroke = UI.stroke(c.fovCircle, T.borderglow, 1.5, 0.15)
 
     c.card = UI.new("Frame", {
-        Size = UDim2.new(0, 400, 0, 420),
+        Size = UDim2.new(0, 410, 0, 520),
         Position = UDim2.new(0.5, 0, 0.5, 25),
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = T.card,
@@ -235,7 +405,7 @@ function UI.build(logoAsset, state)
     c.cardStroke = UI.stroke(c.card, T.cardborder, 1.2, 1)
 
     UI.makeDraggable(c.card, function()
-        return state.draggingSlider
+        return state.activeSlider ~= nil
     end)
 
     c.topAccent = UI.new("Frame", {
@@ -250,7 +420,6 @@ function UI.build(logoAsset, state)
     })
     UI.corner(c.topAccent, 2)
 
-    -- Intro
     c.loadContent = UI.new("Frame", {
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
@@ -320,7 +489,6 @@ function UI.build(logoAsset, state)
     })
     UI.corner(c.progFill, 4)
 
-    -- Main Menu
     c.mainContent = UI.new("Frame", {
         Size = UDim2.new(1, 0, 1, 0),
         BackgroundTransparency = 1,
@@ -373,7 +541,7 @@ function UI.build(logoAsset, state)
     })
 
     c.hSep = UI.new("Frame", {
-        Size = UDim2.new(0.85, 0, 0, 1),
+        Size = UDim2.new(0.88, 0, 0, 1),
         Position = UDim2.new(0.5, 0, 0, 94),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.cardborder,
@@ -383,10 +551,9 @@ function UI.build(logoAsset, state)
         Parent = c.mainContent,
     })
 
-    -- Aim Key section
     local aimSection = UI.new("Frame", {
-        Size = UDim2.new(1, -56, 0, 64),
-        Position = UDim2.new(0.5, 0, 0, 108),
+        Size = UDim2.new(1, -48, 0, 60),
+        Position = UDim2.new(0.5, 0, 0, 104),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -408,8 +575,8 @@ function UI.build(logoAsset, state)
     })
 
     c.aimKeyBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, 0, 0, 42),
-        Position = UDim2.new(0, 0, 0, 22),
+        Size = UDim2.new(1, 0, 0, 38),
+        Position = UDim2.new(0, 0, 0, 20),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
@@ -444,10 +611,9 @@ function UI.build(logoAsset, state)
         safeTween(c.aimKeyStroke, 0.15, { Color = T.inputborder })
     end)
 
-    -- Aim Options container
     c.aimOptions = UI.new("Frame", {
-        Size = UDim2.new(1, -56, 0, 118),
-        Position = UDim2.new(0.5, 0, 0, 182),
+        Size = UDim2.new(1, -48, 0, 286),
+        Position = UDim2.new(0.5, 0, 0, 172),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
@@ -459,152 +625,56 @@ function UI.build(logoAsset, state)
     UI.corner(c.aimOptions, 8)
     c.aimOptionsStroke = UI.stroke(c.aimOptions, T.inputborder, 1, 1)
 
-    -- FOV Slider (0 to 360)
-    c.fovHeaderLabel = UI.new("TextLabel", {
-        Size = UDim2.new(0.6, 0, 0, 16),
-        Position = UDim2.new(0, 12, 0, 10),
-        BackgroundTransparency = 1,
-        Text = "FOV",
-        TextColor3 = T.white,
-        TextTransparency = 1,
-        Font = Enum.Font.GothamSemibold,
-        TextSize = 12,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 12,
-        Parent = c.aimOptions,
-    })
+    c.fovSlider = createSliderRow(
+        c.aimOptions,
+        "FOV",
+        CONFIG.MIN_FOV,
+        CONFIG.MAX_FOV,
+        CONFIG.DEFAULT_FOV,
+        8,
+        " / " .. tostring(CONFIG.MAX_FOV)
+    )
 
-    c.fovValueLabel = UI.new("TextLabel", {
-        Size = UDim2.new(0.4, -12, 0, 16),
-        Position = UDim2.new(1, -12, 0, 10),
-        AnchorPoint = Vector2.new(1, 0),
-        BackgroundTransparency = 1,
-        Text = tostring(CONFIG.DEFAULT_FOV) .. " / " .. tostring(CONFIG.MAX_FOV),
-        TextColor3 = T.accentglow,
-        TextTransparency = 1,
-        Font = Enum.Font.GothamBold,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        ZIndex = 12,
-        Parent = c.aimOptions,
-    })
+    c.smoothSlider = createSliderRow(
+        c.aimOptions,
+        "Smooth",
+        CONFIG.MIN_SMOOTH,
+        CONFIG.MAX_SMOOTH,
+        CONFIG.DEFAULT_SMOOTH,
+        54,
+        " / " .. tostring(CONFIG.MAX_SMOOTH)
+    )
 
-    c.sliderHitbox = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 24),
-        Position = UDim2.new(0.5, 0, 0, 30),
+    c.fovCheck = createCheckboxRow(c.aimOptions, "fov", CONFIG.DEFAULT_FOV_ENABLED, 104)
+    c.espCheck = createCheckboxRow(c.aimOptions, "esp", CONFIG.DEFAULT_ESP_ENABLED, 142)
+
+    c.espDistSlider = createSliderRow(
+        c.aimOptions,
+        "ESP Distance",
+        CONFIG.MIN_ESP_DISTANCE,
+        CONFIG.MAX_ESP_DISTANCE,
+        CONFIG.DEFAULT_ESP_DISTANCE,
+        180,
+        " st"
+    )
+
+    c.espHintLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -24, 0, 14),
+        Position = UDim2.new(0.5, 0, 0, 226),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "",
-        AutoButtonColor = false,
-        ZIndex = 14,
-        Parent = c.aimOptions,
-    })
-
-    c.sliderTrack = UI.new("Frame", {
-        Size = UDim2.new(1, 0, 0, 6),
-        Position = UDim2.new(0, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = T.card,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = 12,
-        Parent = c.sliderHitbox,
-    })
-    UI.corner(c.sliderTrack, 3)
-    c.sliderTrackStroke = UI.stroke(c.sliderTrack, T.inputborder, 1, 1)
-
-    local initRatio = (CONFIG.DEFAULT_FOV - CONFIG.MIN_FOV) / (CONFIG.MAX_FOV - CONFIG.MIN_FOV)
-    c.sliderFill = UI.new("Frame", {
-        Size = UDim2.new(initRatio, 0, 1, 0),
-        BackgroundColor3 = T.accent,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = 13,
-        Parent = c.sliderTrack,
-    })
-    UI.corner(c.sliderFill, 3)
-
-    c.sliderKnob = UI.new("Frame", {
-        Size = UDim2.new(0, 14, 0, 14),
-        Position = UDim2.new(initRatio, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundColor3 = T.white,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = 14,
-        Parent = c.sliderTrack,
-    })
-    UI.corner(c.sliderKnob, 7)
-    c.sliderKnobStroke = UI.stroke(c.sliderKnob, T.borderglow, 1, 1)
-
-    -- Checkbox labeled "fov" below slider
-    c.fovCheckBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 32),
-        Position = UDim2.new(0.5, 0, 0, 74),
-        AnchorPoint = Vector2.new(0.5, 0),
-        BackgroundColor3 = T.card,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Text = "",
-        AutoButtonColor = false,
+        Text = "Chams + Name • FPS Optimized",
+        TextColor3 = T.muted,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 10,
         ZIndex = 12,
         Parent = c.aimOptions,
     })
-    UI.corner(c.fovCheckBtn, 6)
-    c.fovCheckBtnStroke = UI.stroke(c.fovCheckBtn, T.cardborder, 1, 1)
 
-    c.fovBox = UI.new("Frame", {
-        Size = UDim2.new(0, 18, 0, 18),
-        Position = UDim2.new(0, 10, 0.5, 0),
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = CONFIG.DEFAULT_FOV_ENABLED and T.accent or T.inputfocus,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = 13,
-        Parent = c.fovCheckBtn,
-    })
-    UI.corner(c.fovBox, 4)
-    c.fovBoxStroke = UI.stroke(c.fovBox, CONFIG.DEFAULT_FOV_ENABLED and T.borderglow or T.inputborder, 1, 1)
-
-    c.fovCheckMark = UI.new("TextLabel", {
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1,
-        Text = CONFIG.DEFAULT_FOV_ENABLED and "✓" or "",
-        TextColor3 = T.white,
-        TextTransparency = 1,
-        Font = Enum.Font.GothamBold,
-        TextSize = 12,
-        ZIndex = 14,
-        Parent = c.fovBox,
-    })
-
-    c.fovCheckLabel = UI.new("TextLabel", {
-        Size = UDim2.new(1, -40, 1, 0),
-        Position = UDim2.new(0, 36, 0, 0),
-        BackgroundTransparency = 1,
-        Text = "fov",
-        TextColor3 = T.white,
-        TextTransparency = 1,
-        Font = Enum.Font.GothamSemibold,
-        TextSize = 12,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 13,
-        Parent = c.fovCheckBtn,
-    })
-
-    c.fovCheckBtn.MouseEnter:Connect(function()
-        safeTween(c.fovCheckBtn, 0.15, { BackgroundColor3 = T.hover })
-        safeTween(c.fovCheckBtnStroke, 0.15, { Color = T.borderglow })
-    end)
-    c.fovCheckBtn.MouseLeave:Connect(function()
-        safeTween(c.fovCheckBtn, 0.15, { BackgroundColor3 = T.card })
-        safeTween(c.fovCheckBtnStroke, 0.15, { Color = T.cardborder })
-    end)
-
-    -- Bottom bar with hide-menu key selector anchored to bottom-right
     local bbar = UI.new("Frame", {
-        Size = UDim2.new(1, -56, 0, 46),
-        Position = UDim2.new(0.5, 0, 0, 360),
+        Size = UDim2.new(1, -48, 0, 46),
+        Position = UDim2.new(0.5, 0, 0, 466),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -618,6 +688,21 @@ function UI.build(logoAsset, state)
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ZIndex = 12,
+        Parent = bbar,
+    })
+
+    c.creditLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0, 160, 0, 34),
+        Position = UDim2.new(0, 0, 1, 0),
+        AnchorPoint = Vector2.new(0, 1),
+        BackgroundTransparency = 1,
+        Text = "echo por :Benjita",
+        TextColor3 = T.gray,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
         Parent = bbar,
     })
 
@@ -659,7 +744,6 @@ function UI.build(logoAsset, state)
         safeTween(c.hideKeyStroke, 0.15, { Color = T.inputborder })
     end)
 
-    -- Toast
     c.toast = UI.new("Frame", {
         Size = UDim2.new(0, 300, 0, 56),
         Position = UDim2.new(0, 16, 0, -68),
@@ -721,14 +805,21 @@ function Menu.new()
         toggleKey = CONFIG.DEFAULT_TOGGLE_KEY,
         fov = CONFIG.DEFAULT_FOV,
         fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
+        smooth = CONFIG.DEFAULT_SMOOTH,
+        espEnabled = CONFIG.DEFAULT_ESP_ENABLED,
+        espDistance = CONFIG.DEFAULT_ESP_DISTANCE,
         aimActive = false,
         aimOptionsOpen = true,
         listeningFor = nil,
         ignoreNextClick = false,
-        draggingSlider = false,
+        activeSlider = nil,
         menuVisible = true,
+        destroyed = false,
+        initialPlaceId = game.PlaceId,
         toastThread = nil,
         connections = {},
+        espCache = {},
+        lastEspRefresh = 0,
     }
 
     function self.trackConn(conn)
@@ -739,6 +830,7 @@ function Menu.new()
     end
 
     function self.notify(title, msg, color)
+        if self.destroyed then return end
         local ui = self.ui
         if not ui or not ui.toast then return end
         ui.toastTitle.Text = title
@@ -752,11 +844,19 @@ function Menu.new()
 
         safeTween(ui.toast, 0.45, { Position = UDim2.new(0, 16, 0.1, 0) }, Enum.EasingStyle.Back)
         self.toastThread = task.delay(3.0, function()
-            if ui and ui.toast then
+            if not self.destroyed and ui and ui.toast then
                 safeTween(ui.toast, 0.35, { Position = UDim2.new(0, 16, 0, -68) })
             end
             self.toastThread = nil
         end)
+    end
+
+    function self.applySliderVisual(sliderRow, value, minVal, maxVal, suffix)
+        if not sliderRow then return end
+        local ratio = math.clamp((value - minVal) / (maxVal - minVal), 0, 1)
+        sliderRow.valueLabel.Text = tostring(value) .. (suffix or "")
+        sliderRow.fill.Size = UDim2.new(ratio, 0, 1, 0)
+        sliderRow.knob.Position = UDim2.new(ratio, 0, 0.5, 0)
     end
 
     function self.syncFovVisuals()
@@ -772,6 +872,114 @@ function Menu.new()
         else
             ui.fovCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
         end
+    end
+
+    function self.setFov(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_FOV, CONFIG.MAX_FOV)
+        self.fov = clamped
+        if self.ui then
+            self.applySliderVisual(self.ui.fovSlider, clamped, CONFIG.MIN_FOV, CONFIG.MAX_FOV, " / " .. tostring(CONFIG.MAX_FOV))
+        end
+        self.syncFovVisuals()
+    end
+
+    function self.setSmooth(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH)
+        self.smooth = clamped
+        if self.ui then
+            self.applySliderVisual(self.ui.smoothSlider, clamped, CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH, " / " .. tostring(CONFIG.MAX_SMOOTH))
+        end
+    end
+
+    function self.setEspDistance(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE)
+        self.espDistance = clamped
+        if self.ui then
+            self.applySliderVisual(self.ui.espDistSlider, clamped, CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE, " st")
+        end
+        self.lastEspRefresh = 0
+    end
+
+    function self.setCheckboxVisual(cb, checked)
+        if not cb then return end
+        cb.mark.Text = checked and "✓" or ""
+        safeTween(cb.box, 0.2, { BackgroundColor3 = checked and T.accent or T.inputfocus })
+        safeTween(cb.boxStroke, 0.2, { Color = checked and T.borderglow or T.inputborder })
+    end
+
+    function self.setFovEnabled(enabled)
+        self.fovEnabled = enabled and true or false
+        if self.ui then
+            self.setCheckboxVisual(self.ui.fovCheck, self.fovEnabled)
+        end
+        self.syncFovVisuals()
+    end
+
+    function self.clearPlayerEsp(player)
+        local entry = self.espCache[player]
+        if entry then
+            pcall(function()
+                if entry.highlight then entry.highlight:Destroy() end
+                if entry.billboard then entry.billboard:Destroy() end
+            end)
+            self.espCache[player] = nil
+        end
+    end
+
+    function self.clearAllEsp()
+        for player in pairs(self.espCache) do
+            self.clearPlayerEsp(player)
+        end
+    end
+
+    function self.setEspEnabled(enabled)
+        self.espEnabled = enabled and true or false
+        if self.ui then
+            self.setCheckboxVisual(self.ui.espCheck, self.espEnabled)
+        end
+        if not self.espEnabled then
+            self.clearAllEsp()
+        else
+            self.lastEspRefresh = 0
+        end
+    end
+
+    function self.setAimOptionsVisible(visible)
+        self.aimOptionsOpen = visible and true or false
+        if self.ui and self.ui.aimOptions then
+            self.ui.aimOptions.Visible = self.aimOptionsOpen
+        end
+    end
+
+    function self.updateActiveSliderFromX(posX)
+        if not self.activeSlider or not self.ui then return end
+
+        local sliderRow = nil
+        local minV, maxV = 0, 1
+        local applyFn = nil
+
+        if self.activeSlider == "fov" then
+            sliderRow = self.ui.fovSlider
+            minV, maxV = CONFIG.MIN_FOV, CONFIG.MAX_FOV
+            applyFn = self.setFov
+        elseif self.activeSlider == "smooth" then
+            sliderRow = self.ui.smoothSlider
+            minV, maxV = CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH
+            applyFn = self.setSmooth
+        elseif self.activeSlider == "espDist" then
+            sliderRow = self.ui.espDistSlider
+            minV, maxV = CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE
+            applyFn = self.setEspDistance
+        end
+
+        if not sliderRow or not sliderRow.track or not applyFn then return end
+        local absPos = sliderRow.track.AbsolutePosition.X
+        local absSize = sliderRow.track.AbsoluteSize.X
+        if absSize <= 0 then return end
+
+        local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
+        local rawValue = minV + alpha * (maxV - minV)
+        applyFn(rawValue)
     end
 
     function self.isEnemy(player)
@@ -793,7 +1001,7 @@ function Menu.new()
         local aimPart = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
         if not aimPart or not aimPart:IsA("BasePart") then return false end
 
-        return true, aimPart
+        return true, aimPart, character
     end
 
     function self.getClosestEnemyPart()
@@ -825,7 +1033,7 @@ function Menu.new()
     end
 
     function self.stepAimbot()
-        if not self.aimActive or self.listeningFor or self.draggingSlider then return end
+        if not self.aimActive or self.listeningFor or self.activeSlider then return end
         local camera = workspace and workspace.CurrentCamera
         if not camera then return end
 
@@ -834,50 +1042,114 @@ function Menu.new()
 
         local camPos = camera.CFrame.Position
         local desiredCFrame = CFrame.lookAt(camPos, targetPart.Position)
-        local alpha = math.clamp(CONFIG.AIM_SMOOTHNESS, 0.05, 1)
-        camera.CFrame = camera.CFrame:Lerp(desiredCFrame, alpha)
-    end
 
-    function self.setFov(value)
-        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_FOV, CONFIG.MAX_FOV)
-        self.fov = clamped
-        local ratio = (clamped - CONFIG.MIN_FOV) / (CONFIG.MAX_FOV - CONFIG.MIN_FOV)
-
-        local ui = self.ui
-        if not ui then return end
-        ui.fovValueLabel.Text = tostring(clamped) .. " / " .. tostring(CONFIG.MAX_FOV)
-        ui.sliderFill.Size = UDim2.new(ratio, 0, 1, 0)
-        ui.sliderKnob.Position = UDim2.new(ratio, 0, 0.5, 0)
-        self.syncFovVisuals()
-    end
-
-    function self.setFovEnabled(enabled)
-        self.fovEnabled = enabled and true or false
-        local ui = self.ui
-        if not ui then return end
-        ui.fovCheckMark.Text = self.fovEnabled and "✓" or ""
-        safeTween(ui.fovBox, 0.2, { BackgroundColor3 = self.fovEnabled and T.accent or T.inputfocus })
-        safeTween(ui.fovBoxStroke, 0.2, { Color = self.fovEnabled and T.borderglow or T.inputborder })
-        self.syncFovVisuals()
-    end
-
-    function self.setAimOptionsVisible(visible)
-        self.aimOptionsOpen = visible and true or false
-        if self.ui and self.ui.aimOptions then
-            self.ui.aimOptions.Visible = self.aimOptionsOpen
+        if self.smooth <= 0 then
+            camera.CFrame = desiredCFrame
+        else
+            local alpha = math.clamp(1 / (1 + (self.smooth * 0.55)), 0.04, 0.95)
+            camera.CFrame = camera.CFrame:Lerp(desiredCFrame, alpha)
         end
     end
 
-    function self.updateSliderFromX(posX)
-        if not self.ui or not self.ui.sliderTrack then return end
-        local track = self.ui.sliderTrack
-        local absPos = track.AbsolutePosition.X
-        local absSize = track.AbsoluteSize.X
-        if absSize <= 0 then return end
+    function self.ensurePlayerEspObjects(player, character, adorneePart)
+        local entry = self.espCache[player]
+        if entry and entry.character ~= character then
+            self.clearPlayerEsp(player)
+            entry = nil
+        end
 
-        local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
-        local value = CONFIG.MIN_FOV + alpha * (CONFIG.MAX_FOV - CONFIG.MIN_FOV)
-        self.setFov(value)
+        if not entry and self.ui and self.ui.espFolder then
+            local hl = UI.new("Highlight", {
+                Name = "Chams_" .. player.Name,
+                Adornee = character,
+                FillColor = T.accent,
+                OutlineColor = T.borderglow,
+                FillTransparency = 0.45,
+                OutlineTransparency = 0.05,
+                DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+                Parent = self.ui.espFolder,
+            })
+
+            local bb = UI.new("BillboardGui", {
+                Name = "NameTag_" .. player.Name,
+                Adornee = adorneePart,
+                Size = UDim2.new(0, 140, 0, 22),
+                StudsOffset = Vector3.new(0, 2.4, 0),
+                AlwaysOnTop = true,
+                Parent = self.ui.espFolder,
+            })
+
+            local lbl = UI.new("TextLabel", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Text = player.DisplayName or player.Name,
+                TextColor3 = T.white,
+                TextStrokeTransparency = 0.2,
+                TextStrokeColor3 = T.black,
+                Font = Enum.Font.GothamBold,
+                TextSize = 12,
+                Parent = bb,
+            })
+
+            entry = {
+                highlight = hl,
+                billboard = bb,
+                nameLabel = lbl,
+                character = character,
+            }
+            self.espCache[player] = entry
+        end
+
+        return entry
+    end
+
+    function self.refreshEsp()
+        if not self.espEnabled or not Players then return end
+        local camera = workspace and workspace.CurrentCamera
+        local originPos = camera and camera.CFrame.Position
+
+        local activePlayers = {}
+        for _, player in ipairs(Players:GetPlayers()) do
+            activePlayers[player] = true
+            local okEnemy, aimPart, character = self.isEnemy(player)
+            local withinRange = false
+
+            if okEnemy and aimPart and character then
+                if originPos then
+                    local distStuds = (aimPart.Position - originPos).Magnitude
+                    withinRange = distStuds <= self.espDistance
+                else
+                    withinRange = true
+                end
+            end
+
+            if withinRange then
+                local headOrRoot = character:FindFirstChild("Head") or aimPart
+                local entry = self.ensurePlayerEspObjects(player, character, headOrRoot)
+                if entry then
+                    if entry.highlight then
+                        entry.highlight.Adornee = character
+                        entry.highlight.Enabled = true
+                    end
+                    if entry.billboard then
+                        entry.billboard.Adornee = headOrRoot
+                        entry.billboard.Enabled = true
+                    end
+                    if entry.nameLabel and originPos and aimPart then
+                        local distInt = math.floor((aimPart.Position - originPos).Magnitude + 0.5)
+                        entry.nameLabel.Text = string.format("%s [%dm]", player.DisplayName or player.Name, distInt)
+                    end
+                end
+            else
+                self.clearPlayerEsp(player)
+            end
+        end
+
+        for cachedPlayer in pairs(self.espCache) do
+            if not activePlayers[cachedPlayer] then
+                self.clearPlayerEsp(cachedPlayer)
+            end
+        end
     end
 
     function self.refreshBindLabels()
@@ -917,8 +1189,11 @@ function Menu.new()
     end
 
     function self.destroy()
-        self.draggingSlider = false
+        if self.destroyed then return end
+        self.destroyed = true
+        self.activeSlider = nil
         self.aimActive = false
+        self.clearAllEsp()
         for _, conn in ipairs(self.connections) do
             pcall(function() conn:Disconnect() end)
         end
@@ -944,26 +1219,44 @@ function Menu.new()
             self.startListening("toggle")
         end))
 
-        self.trackConn(ui.fovCheckBtn.MouseButton1Click:Connect(function()
+        self.trackConn(ui.fovCheck.button.MouseButton1Click:Connect(function()
             self.setFovEnabled(not self.fovEnabled)
         end))
 
-        self.trackConn(ui.sliderHitbox.InputBegan:Connect(function(input)
+        self.trackConn(ui.espCheck.button.MouseButton1Click:Connect(function()
+            self.setEspEnabled(not self.espEnabled)
+        end))
+
+        self.trackConn(ui.fovSlider.hitbox.InputBegan:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                self.draggingSlider = true
-                self.updateSliderFromX(input.Position.X)
+                self.activeSlider = "fov"
+                self.updateActiveSliderFromX(input.Position.X)
+            end
+        end))
+
+        self.trackConn(ui.smoothSlider.hitbox.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                self.activeSlider = "smooth"
+                self.updateActiveSliderFromX(input.Position.X)
+            end
+        end))
+
+        self.trackConn(ui.espDistSlider.hitbox.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                self.activeSlider = "espDist"
+                self.updateActiveSliderFromX(input.Position.X)
             end
         end))
 
         self.trackConn(UserInputService.InputChanged:Connect(function(input)
-            if self.draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                self.updateSliderFromX(input.Position.X)
+            if self.activeSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                self.updateActiveSliderFromX(input.Position.X)
             end
         end))
 
         self.trackConn(UserInputService.InputEnded:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                self.draggingSlider = false
+                self.activeSlider = nil
             end
 
             local matched = extractBindValue(input)
@@ -1017,14 +1310,42 @@ function Menu.new()
             end
         end))
 
+        if Players then
+            self.trackConn(Players.PlayerRemoving:Connect(function(plr)
+                self.clearPlayerEsp(plr)
+                if plr == Players.LocalPlayer then
+                    self.destroy()
+                end
+            end))
+        end
+
+        self.trackConn(game:GetPropertyChangedSignal("PlaceId"):Connect(function()
+            if game.PlaceId ~= self.initialPlaceId then
+                self.destroy()
+            end
+        end))
+
         if RunService then
             self.trackConn(RunService.RenderStepped:Connect(function()
+                if self.destroyed then return end
+
                 if self.fovEnabled and self.fov > 0 then
-                    self.syncFovVisuals()
+                    pcall(function() self.syncFovVisuals() end)
                 end
+
                 pcall(function()
                     self.stepAimbot()
                 end)
+
+                if self.espEnabled then
+                    local now = os.clock()
+                    if (now - self.lastEspRefresh) >= CONFIG.ESP_REFRESH_INTERVAL then
+                        self.lastEspRefresh = now
+                        pcall(function()
+                            self.refreshEsp()
+                        end)
+                    end
+                end
             end))
         end
     end
@@ -1035,6 +1356,7 @@ function Menu.new()
 
         task.spawn(function()
             task.wait(0.15)
+            if self.destroyed then return end
 
             safeTween(ui.card, 0.5, { BackgroundTransparency = 0, Position = UDim2.new(0.5, 0, 0.5, 0) }, Enum.EasingStyle.Back)
             safeTween(ui.cardStroke, 0.5, { Transparency = 0 })
@@ -1065,6 +1387,7 @@ function Menu.new()
             safeTween(ui.progFill, 0.25, { BackgroundTransparency = 1 })
             task.wait(0.3)
 
+            if self.destroyed then return end
             ui.loadContent.Visible = false
             ui.mainContent.Visible = true
 
@@ -1084,22 +1407,31 @@ function Menu.new()
 
             safeTween(ui.aimOptions, 0.25, { BackgroundTransparency = 0 })
             safeTween(ui.aimOptionsStroke, 0.25, { Transparency = 0 })
-            safeTween(ui.fovHeaderLabel, 0.25, { TextTransparency = 0 })
-            safeTween(ui.fovValueLabel, 0.25, { TextTransparency = 0 })
-            safeTween(ui.sliderTrack, 0.25, { BackgroundTransparency = 0 })
-            safeTween(ui.sliderTrackStroke, 0.25, { Transparency = 0 })
-            safeTween(ui.sliderFill, 0.25, { BackgroundTransparency = 0 })
-            safeTween(ui.sliderKnob, 0.25, { BackgroundTransparency = 0 })
-            safeTween(ui.sliderKnobStroke, 0.25, { Transparency = 0 })
-            safeTween(ui.fovCheckBtn, 0.25, { BackgroundTransparency = 0 })
-            safeTween(ui.fovCheckBtnStroke, 0.25, { Transparency = 0 })
-            safeTween(ui.fovBox, 0.25, { BackgroundTransparency = 0 })
-            safeTween(ui.fovBoxStroke, 0.25, { Transparency = 0 })
-            safeTween(ui.fovCheckMark, 0.25, { TextTransparency = 0 })
-            safeTween(ui.fovCheckLabel, 0.25, { TextTransparency = 0 })
+
+            for _, sRow in ipairs({ ui.fovSlider, ui.smoothSlider, ui.espDistSlider }) do
+                safeTween(sRow.titleLabel, 0.25, { TextTransparency = 0 })
+                safeTween(sRow.valueLabel, 0.25, { TextTransparency = 0 })
+                safeTween(sRow.track, 0.25, { BackgroundTransparency = 0 })
+                safeTween(sRow.trackStroke, 0.25, { Transparency = 0 })
+                safeTween(sRow.fill, 0.25, { BackgroundTransparency = 0 })
+                safeTween(sRow.knob, 0.25, { BackgroundTransparency = 0 })
+                safeTween(sRow.knobStroke, 0.25, { Transparency = 0 })
+            end
+
+            for _, cbRow in ipairs({ ui.fovCheck, ui.espCheck }) do
+                safeTween(cbRow.button, 0.25, { BackgroundTransparency = 0 })
+                safeTween(cbRow.buttonStroke, 0.25, { Transparency = 0 })
+                safeTween(cbRow.box, 0.25, { BackgroundTransparency = 0 })
+                safeTween(cbRow.boxStroke, 0.25, { Transparency = 0 })
+                safeTween(cbRow.mark, 0.25, { TextTransparency = 0 })
+                safeTween(cbRow.label, 0.25, { TextTransparency = 0 })
+            end
+
+            safeTween(ui.espHintLabel, 0.25, { TextTransparency = 0 })
             task.wait(0.05)
 
             safeTween(ui.bSep, 0.25, { BackgroundTransparency = 0 })
+            safeTween(ui.creditLabel, 0.25, { TextTransparency = 0 })
             safeTween(ui.hideKeyBtn, 0.25, { BackgroundTransparency = 0 })
             safeTween(ui.hideKeyStroke, 0.25, { Transparency = 0 })
             safeTween(ui.hideKeyLabel, 0.25, { TextTransparency = 0 })
@@ -1110,7 +1442,10 @@ function Menu.new()
         local logoAsset = Assets.loadLogo()
         self.ui = UI.build(logoAsset, self)
         self.setFov(self.fov)
+        self.setSmooth(self.smooth)
+        self.setEspDistance(self.espDistance)
         self.setFovEnabled(self.fovEnabled)
+        self.setEspEnabled(self.espEnabled)
         self.setupEvents()
         self.playIntro()
     end
