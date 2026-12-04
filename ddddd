@@ -1,14 +1,14 @@
---!strict
--- GhostWare | VS Code Inspired Dark UI Library & Combat/SBX/Visual Suite
-
-local cloneref = cloneref or function<T>(x: T): T return x end
-
+local cloneref = cloneref or function(x) return x end
 local Services = setmetatable({}, {
-    __index = function(_, name: string)
+    __index = function(self, name)
         local ok, service = pcall(function()
             return cloneref(game:GetService(name))
         end)
-        return (ok and service) and service or nil
+        if ok and service then
+            rawset(self, name, service)
+            return service
+        end
+        return nil
     end,
 })
 
@@ -16,115 +16,62 @@ local TweenService = Services.TweenService
 local UserInputService = Services.UserInputService
 local RunService = Services.RunService
 local Players = Services.Players
-local Lighting = Services.Lighting
 
 local CONFIG = {
-    BRAND = "GHOSTWARE",
-    VERSION = "v4.2-VSC",
+    TITLE = "valary // overlay",
+    BRAND = "LOS CHUPA ZORRA",
     LOGO_URL = "https://raw.githubusercontent.com/th3-osc/Static/main/logo.png",
-    LOGO_PATH = "GhostWare/assets/logo.png",
-
-    DEFAULT_TOGGLE_KEY = Enum.KeyCode.RightShift,
+    LOGO_PATH = "LosChupaZorra/assets/logo.png",
     DEFAULT_AIM_KEY = Enum.UserInputType.MouseButton2,
-    DEFAULT_CAR_FLY_KEY = Enum.KeyCode.F,
-    DEFAULT_DELETE_WALL_KEY = Enum.KeyCode.G,
-
-    DEFAULT_FOV = 120,
-    MIN_FOV = 10,
-    MAX_FOV = 360,
-    DEFAULT_FOV_ENABLED = true,
-    DEFAULT_SNAPLINE_ENABLED = true,
-    DEFAULT_SNAPLINE_THICKNESS = 2,
-    MIN_SNAPLINE_THICKNESS = 1,
-    MAX_SNAPLINE_THICKNESS = 7,
-
-    DEFAULT_SMOOTH = 3,
-    MIN_SMOOTH = 0,
-    MAX_SMOOTH = 20,
-    DEFAULT_WALL_CHECK = true,
-    DEFAULT_TEAM_CHECK = true,
-
-    DEFAULT_ESP_ENABLED = true,
-    DEFAULT_BOX_ENABLED = true,
-    DEFAULT_CORNER_BOX = true,
-    DEFAULT_BOX_THICKNESS = 1.5,
-    MIN_BOX_THICKNESS = 1,
-    MAX_BOX_THICKNESS = 4,
-    DEFAULT_TRACER_ENABLED = false,
-    DEFAULT_NAME_ESP = true,
-    DEFAULT_DIST_ESP = true,
-    DEFAULT_HEALTH_ESP = true,
-    DEFAULT_CHAMS_ESP = false,
-    DEFAULT_ESP_DISTANCE = 450,
-    MIN_ESP_DISTANCE = 50,
-    MAX_ESP_DISTANCE = 2000,
-    ESP_REFRESH_INTERVAL = 0.15,
-
+    DEFAULT_TOGGLE_KEY = Enum.KeyCode.RightShift,
     DEFAULT_CAR_FLY_ENABLED = true,
-    DEFAULT_CAR_FLY_SPEED = 14,
+    DEFAULT_CAR_FLY_KEY = Enum.KeyCode.F,
+    DEFAULT_CAR_FLY_SPEED = 10,
     MIN_CAR_FLY_SPEED = 1,
-    MAX_CAR_FLY_SPEED = 40,
-    DEFAULT_VEH_BOOST = false,
-
-    DEFAULT_INSTANT_RESPAWN = true,
-    DEFAULT_AUTO_LOOT = false,
-    DEFAULT_NO_RAGDOLL = true,
-    DEFAULT_FULLBRIGHT = false,
-    DEFAULT_NO_FALL = true,
-    DELETE_RAY_RANGE = 240,
+    MAX_CAR_FLY_SPEED = 25,
+    DEFAULT_DELETE_STRUCT_KEY = Enum.KeyCode.G,
+    DELETE_RAY_RANGE = 220,
+    DEFAULT_FOV = 90,
+    MIN_FOV = 0,
+    MAX_FOV = 360,
+    DEFAULT_FOV_ENABLED = false,
+    DEFAULT_SMOOTH = 0,
+    MIN_SMOOTH = 0,
+    MAX_SMOOTH = 15,
+    DEFAULT_ESP_ENABLED = false,
+    DEFAULT_WALL_CHECK = true,
+    DEFAULT_ESP_DISTANCE = 350,
+    MIN_ESP_DISTANCE = 25,
+    MAX_ESP_DISTANCE = 1500,
+    ESP_REFRESH_INTERVAL = 0.25,
+    TEAM_CHECK = true,
 }
 
--- Paleta de colores estilo VS Code Dark + Acentos GhostWare
-local VSC = {
-    titleBar      = Color3.fromRGB(24, 24, 28),
-    activityBar   = Color3.fromRGB(18, 18, 22),
-    sideBar       = Color3.fromRGB(21, 21, 26),
-    editorBg      = Color3.fromRGB(14, 14, 18),
-    cardBg        = Color3.fromRGB(20, 20, 26),
-    cardHeader    = Color3.fromRGB(27, 27, 34),
-    rowBg         = Color3.fromRGB(22, 22, 28),
-    rowHover      = Color3.fromRGB(32, 33, 42),
-    inputBg       = Color3.fromRGB(16, 16, 20),
-
-    border        = Color3.fromRGB(45, 46, 58),
-    borderActive  = Color3.fromRGB(0, 122, 204),
-    accentPrimary = Color3.fromRGB(0, 122, 204),   -- Azul VS Code
-    accentSecondary = Color3.fromRGB(168, 85, 247), -- Morado GhostWare
-    accentDanger  = Color3.fromRGB(224, 62, 78),
-    accentOk      = Color3.fromRGB(45, 196, 122),
-
-    textMain      = Color3.fromRGB(228, 232, 240),
-    textDim       = Color3.fromRGB(142, 148, 164),
-    textMuted     = Color3.fromRGB(90, 96, 114),
-    trackBg       = Color3.fromRGB(36, 38, 48),
-    white         = Color3.fromRGB(255, 255, 255),
-    black         = Color3.fromRGB(0, 0, 0),
+-- Paleta minimalista oscura estilo Valary
+local T = {
+    bg          = Color3.fromRGB(9, 9, 12),
+    panel       = Color3.fromRGB(13, 13, 18),
+    row         = Color3.fromRGB(18, 18, 24),
+    rowhover    = Color3.fromRGB(24, 24, 32),
+    border      = Color3.fromRGB(32, 32, 42),
+    borderhi    = Color3.fromRGB(68, 68, 86),
+    keybg       = Color3.fromRGB(11, 11, 15),
+    accent      = Color3.fromRGB(224, 56, 72),
+    accentsoft  = Color3.fromRGB(255, 105, 118),
+    white       = Color3.fromRGB(242, 243, 247),
+    gray        = Color3.fromRGB(148, 150, 166),
+    muted       = Color3.fromRGB(92, 94, 112),
+    green       = Color3.fromRGB(46, 204, 113),
+    red         = Color3.fromRGB(235, 64, 78),
+    black       = Color3.fromRGB(0, 0, 0),
 }
 
-local COLOR_PRESETS = {
-    { name = "Cyan",   color = Color3.fromRGB(56, 189, 248) },
-    { name = "Violet", color = Color3.fromRGB(168, 85, 247) },
-    { name = "Crimson",color = Color3.fromRGB(244, 63, 94) },
-    { name = "Emerald",color = Color3.fromRGB(16, 185, 129) },
-    { name = "Amber",  color = Color3.fromRGB(245, 158, 11) },
-    { name = "White",  color = Color3.fromRGB(241, 245, 249) },
-}
-
-local FLOOR_NAME_PATTERNS = {
-    "floor", "ground", "baseplate", "piso", "suelo",
-    "road", "street", "sidewalk", "ceiling", "roof", "techo", "terrain",
-}
-
-local LOOT_NAME_PATTERNS = {
-    "cash", "money", "dollar", "bill", "drop", "loot", "bag", "crate", "ammo", "gun", "weapon",
-}
-
-local function safeTween(obj: Instance?, dur: number, props: { [string]: any }, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
+local function safeTween(obj, dur, props, style, dir)
     if not obj or not TweenService then return nil end
     local ok, tw = pcall(function()
         local tween = TweenService:Create(
             obj,
-            TweenInfo.new(dur, style or Enum.EasingStyle.Quint, dir or Enum.EasingDirection.Out),
+            TweenInfo.new(dur, style or Enum.EasingStyle.Quart, dir or Enum.EasingDirection.Out),
             props
         )
         tween:Play()
@@ -133,17 +80,17 @@ local function safeTween(obj: Instance?, dur: number, props: { [string]: any }, 
     return ok and tw or nil
 end
 
-local function getInputLabel(inputObj: any): string
+local function getInputLabel(inputObj)
     if typeof(inputObj) == "EnumItem" then
-        if inputObj == Enum.UserInputType.MouseButton1 then return "Mouse 1" end
-        if inputObj == Enum.UserInputType.MouseButton2 then return "Mouse 2" end
-        if inputObj == Enum.UserInputType.MouseButton3 then return "Mouse 3" end
+        if inputObj == Enum.UserInputType.MouseButton1 then return "M1" end
+        if inputObj == Enum.UserInputType.MouseButton2 then return "M2" end
+        if inputObj == Enum.UserInputType.MouseButton3 then return "M3" end
         return inputObj.Name
     end
-    return "None"
+    return "NONE"
 end
 
-local function isCapturableInput(input: InputObject?): boolean
+local function isCapturableInput(input)
     if not input then return false end
     if input.UserInputType == Enum.UserInputType.Keyboard then
         return input.KeyCode ~= Enum.KeyCode.Unknown
@@ -153,7 +100,7 @@ local function isCapturableInput(input: InputObject?): boolean
         or input.UserInputType == Enum.UserInputType.MouseButton3
 end
 
-local function extractBindValue(input: InputObject?): any
+local function extractBindValue(input)
     if not input then return nil end
     if input.UserInputType == Enum.UserInputType.Keyboard then
         return input.KeyCode
@@ -161,501 +108,14 @@ local function extractBindValue(input: InputObject?): any
     return input.UserInputType
 end
 
--- ============================================================================
--- GHOSTWARE UI LIBRARY (VS Code Dark + Dual-Tone Buttons + Custom Checkboxes)
--- ============================================================================
-local GhostLib = {}
-GhostLib.__index = GhostLib
-
-function GhostLib.new(parent: Instance?)
-    local self = setmetatable({}, GhostLib)
-    self.root = parent
-    return self
-end
-
-function GhostLib:make(className: string, props: { [string]: any }): Instance?
-    local ok, inst = pcall(function()
-        local obj = Instance.new(className)
-        for k, v in pairs(props) do
-            if k ~= "Parent" then
-                (obj :: any)[k] = v
-            end
-        end
-        if props.Parent then
-            obj.Parent = props.Parent
-        end
-        return obj
-    end)
-    return ok and inst or nil
-end
-
-function GhostLib:corner(parent: Instance?, radius: number?)
-    if not parent then return end
-    self:make("UICorner", {
-        CornerRadius = UDim.new(0, radius or 4),
-        Parent = parent,
-    })
-end
-
-function GhostLib:stroke(parent: Instance?, color: Color3?, thickness: number?, transparency: number?): UIStroke?
-    if not parent then return nil end
-    return self:make("UIStroke", {
-        Color = color or VSC.border,
-        Thickness = thickness or 1,
-        Transparency = transparency or 0,
-        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-        Parent = parent,
-    }) :: UIStroke?
-end
-
--- Boton de dos colores (badge izquierdo + accion principal derecha)
-function GhostLib:dualButton(
-    parent: Instance,
-    leftTag: string,
-    mainText: string,
-    pos: UDim2,
-    size: UDim2,
-    primaryColor: Color3?,
-    secondaryColor: Color3?,
-    zIndex: number?
-)
-    local z = zIndex or 14
-    local c1 = primaryColor or VSC.accentPrimary
-    local c2 = secondaryColor or VSC.accentSecondary
-
-    local btn = self:make("TextButton", {
-        Size = size,
-        Position = pos,
-        BackgroundColor3 = VSC.rowBg,
-        BorderSizePixel = 0,
-        Text = "",
-        AutoButtonColor = false,
-        ZIndex = z,
-        Parent = parent,
-    }) :: TextButton
-    self:corner(btn, 4)
-    local st = self:stroke(btn, VSC.border, 1, 0)
-
-    local badge = self:make("Frame", {
-        Size = UDim2.new(0, 66, 1, -6),
-        Position = UDim2.new(0, 3, 0.5, 0),
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = c1,
-        BorderSizePixel = 0,
-        ZIndex = z + 1,
-        Parent = btn,
-    }) :: Frame
-    self:corner(badge, 3)
-
-    local badgeLbl = self:make("TextLabel", {
-        Size = UDim2.new(1, -4, 1, 0),
-        Position = UDim2.new(0.5, 0, 0, 0),
-        AnchorPoint = Vector2.new(0.5, 0),
-        BackgroundTransparency = 1,
-        Text = leftTag,
-        TextColor3 = VSC.white,
-        Font = Enum.Font.Code,
-        TextSize = 10,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        ZIndex = z + 2,
-        Parent = badge,
-    }) :: TextLabel
-
-    local accentStrip = self:make("Frame", {
-        Size = UDim2.new(0, 3, 1, -6),
-        Position = UDim2.new(1, -5, 0.5, 0),
-        AnchorPoint = Vector2.new(1, 0.5),
-        BackgroundColor3 = c2,
-        BorderSizePixel = 0,
-        ZIndex = z + 1,
-        Parent = btn,
-    }) :: Frame
-    self:corner(accentStrip, 2)
-
-    local mainLbl = self:make("TextLabel", {
-        Size = UDim2.new(1, -84, 1, 0),
-        Position = UDim2.new(0, 74, 0, 0),
-        BackgroundTransparency = 1,
-        Text = mainText,
-        TextColor3 = VSC.textMain,
-        Font = Enum.Font.GothamSemibold,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextTruncate = Enum.TextTruncate.AtEnd,
-        ZIndex = z + 1,
-        Parent = btn,
-    }) :: TextLabel
-
-    btn.MouseEnter:Connect(function()
-        safeTween(btn, 0.12, { BackgroundColor3 = VSC.rowHover })
-        if st then safeTween(st, 0.12, { Color = c1 }) end
-        safeTween(badge, 0.12, { BackgroundColor3 = c2 })
-    end)
-    btn.MouseLeave:Connect(function()
-        safeTween(btn, 0.12, { BackgroundColor3 = VSC.rowBg })
-        if st then safeTween(st, 0.12, { Color = VSC.border }) end
-        safeTween(badge, 0.12, { BackgroundColor3 = c1 })
-    end)
-
-    return {
-        button = btn,
-        stroke = st,
-        badge = badge,
-        badgeLabel = badgeLbl,
-        accentStrip = accentStrip,
-        label = mainLbl,
-    }
-end
-
--- Checkbox personalizado de dos tonos con indicador interior
-function GhostLib:checkbox(
-    parent: Instance,
-    text: string,
-    defaultValue: boolean,
-    yPos: number,
-    zIndex: number?
-)
-    local z = zIndex or 14
-    local row = self:make("TextButton", {
-        Size = UDim2.new(1, -12, 0, 24),
-        Position = UDim2.new(0, 6, 0, yPos),
-        BackgroundColor3 = VSC.cardBg,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        Text = "",
-        AutoButtonColor = false,
-        ZIndex = z,
-        Parent = parent,
-    }) :: TextButton
-    self:corner(row, 4)
-
-    local lbl = self:make("TextLabel", {
-        Size = UDim2.new(1, -34, 1, 0),
-        Position = UDim2.new(0, 8, 0, 0),
-        BackgroundTransparency = 1,
-        Text = text,
-        TextColor3 = VSC.textMain,
-        Font = Enum.Font.GothamMedium,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = z + 1,
-        Parent = row,
-    }) :: TextLabel
-
-    local outerBox = self:make("Frame", {
-        Size = UDim2.new(0, 16, 0, 16),
-        Position = UDim2.new(1, -22, 0.5, 0),
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = defaultValue and VSC.accentPrimary or VSC.inputBg,
-        BorderSizePixel = 0,
-        ZIndex = z + 1,
-        Parent = row,
-    }) :: Frame
-    self:corner(outerBox, 3)
-    local boxStroke = self:stroke(outerBox, defaultValue and VSC.accentSecondary or VSC.border, 1, 0)
-
-    local innerDot = self:make("Frame", {
-        Size = defaultValue and UDim2.new(0, 8, 0, 8) or UDim2.new(0, 0, 0, 0),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundColor3 = VSC.white,
-        BorderSizePixel = 0,
-        ZIndex = z + 2,
-        Parent = outerBox,
-    }) :: Frame
-    self:corner(innerDot, 2)
-
-    row.MouseEnter:Connect(function()
-        safeTween(row, 0.12, { BackgroundColor3 = VSC.rowHover, BackgroundTransparency = 0 })
-        if boxStroke then safeTween(boxStroke, 0.12, { Color = VSC.accentSecondary }) end
-    end)
-    row.MouseLeave:Connect(function()
-        safeTween(row, 0.12, { BackgroundColor3 = VSC.cardBg, BackgroundTransparency = 1 })
-        if boxStroke then
-            safeTween(boxStroke, 0.12, { Color = innerDot.Size.X.Offset > 0 and VSC.accentSecondary or VSC.border })
-        end
-    end)
-
-    return {
-        button = row,
-        label = lbl,
-        box = outerBox,
-        boxStroke = boxStroke,
-        inner = innerDot,
-    }
-end
-
-function GhostLib:setCheckbox(cb: any, checked: boolean)
-    if not cb then return end
-    safeTween(cb.box, 0.14, { BackgroundColor3 = checked and VSC.accentPrimary or VSC.inputBg })
-    if cb.boxStroke then
-        safeTween(cb.boxStroke, 0.14, { Color = checked and VSC.accentSecondary or VSC.border })
-    end
-    safeTween(cb.inner, 0.14, {
-        Size = checked and UDim2.new(0, 8, 0, 8) or UDim2.new(0, 0, 0, 0),
-        BackgroundColor3 = checked and VSC.white or VSC.accentSecondary,
-    })
-end
-
--- Slider compacto estilo VS Code con relleno dual
-function GhostLib:slider(
-    parent: Instance,
-    text: string,
-    minVal: number,
-    maxVal: number,
-    initVal: number,
-    yPos: number,
-    suffix: string?,
-    zIndex: number?
-)
-    local z = zIndex or 14
-    local frame = self:make("Frame", {
-        Size = UDim2.new(1, -12, 0, 24),
-        Position = UDim2.new(0, 6, 0, yPos),
-        BackgroundColor3 = VSC.cardBg,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = z,
-        Parent = parent,
-    }) :: Frame
-    self:corner(frame, 4)
-
-    local lbl = self:make("TextLabel", {
-        Size = UDim2.new(0.45, 0, 1, 0),
-        Position = UDim2.new(0, 8, 0, 0),
-        BackgroundTransparency = 1,
-        Text = text,
-        TextColor3 = VSC.textMain,
-        Font = Enum.Font.GothamMedium,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = z + 1,
-        Parent = frame,
-    }) :: TextLabel
-
-    local valLbl = self:make("TextLabel", {
-        Size = UDim2.new(0.16, 0, 1, 0),
-        Position = UDim2.new(0.45, 0, 0, 0),
-        BackgroundTransparency = 1,
-        Text = tostring(initVal) .. (suffix or ""),
-        TextColor3 = VSC.accentPrimary,
-        Font = Enum.Font.Code,
-        TextSize = 10,
-        TextXAlignment = Enum.TextXAlignment.Right,
-        ZIndex = z + 1,
-        Parent = frame,
-    }) :: TextLabel
-
-    local hitbox = self:make("TextButton", {
-        Size = UDim2.new(0.34, 0, 1, 0),
-        Position = UDim2.new(1, -8, 0, 0),
-        AnchorPoint = Vector2.new(1, 0),
-        BackgroundTransparency = 1,
-        Text = "",
-        AutoButtonColor = false,
-        ZIndex = z + 3,
-        Parent = frame,
-    }) :: TextButton
-
-    local track = self:make("Frame", {
-        Size = UDim2.new(1, 0, 0, 5),
-        Position = UDim2.new(0, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = VSC.trackBg,
-        BorderSizePixel = 0,
-        ZIndex = z + 1,
-        Parent = hitbox,
-    }) :: Frame
-    self:corner(track, 3)
-
-    local ratio = math.clamp((initVal - minVal) / math.max(1e-6, (maxVal - minVal)), 0, 1)
-    local fill = self:make("Frame", {
-        Size = UDim2.new(ratio, 0, 1, 0),
-        BackgroundColor3 = VSC.accentPrimary,
-        BorderSizePixel = 0,
-        ZIndex = z + 2,
-        Parent = track,
-    }) :: Frame
-    self:corner(fill, 3)
-
-    local knob = self:make("Frame", {
-        Size = UDim2.new(0, 10, 0, 10),
-        Position = UDim2.new(ratio, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundColor3 = VSC.accentSecondary,
-        BorderSizePixel = 0,
-        ZIndex = z + 3,
-        Parent = track,
-    }) :: Frame
-    self:corner(knob, 5)
-
-    return {
-        frame = frame,
-        label = lbl,
-        valueLabel = valLbl,
-        hitbox = hitbox,
-        track = track,
-        fill = fill,
-        knob = knob,
-    }
-end
-
--- Selector de color compacto en fila con swatches de presets
-function GhostLib:colorRow(
-    parent: Instance,
-    titleText: string,
-    initColor: Color3,
-    yPos: number,
-    onSelect: (Color3, string) -> (),
-    zIndex: number?
-)
-    local z = zIndex or 14
-    local row = self:make("Frame", {
-        Size = UDim2.new(1, -12, 0, 26),
-        Position = UDim2.new(0, 6, 0, yPos),
-        BackgroundColor3 = VSC.cardBg,
-        BackgroundTransparency = 1,
-        BorderSizePixel = 0,
-        ZIndex = z,
-        Parent = parent,
-    }) :: Frame
-    self:corner(row, 4)
-
-    local lbl = self:make("TextLabel", {
-        Size = UDim2.new(0.42, 0, 1, 0),
-        Position = UDim2.new(0, 8, 0, 0),
-        BackgroundTransparency = 1,
-        Text = titleText,
-        TextColor3 = VSC.textMain,
-        Font = Enum.Font.GothamMedium,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = z + 1,
-        Parent = row,
-    }) :: TextLabel
-
-    local preview = self:make("Frame", {
-        Size = UDim2.new(0, 14, 0, 14),
-        Position = UDim2.new(0.43, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = initColor,
-        BorderSizePixel = 0,
-        ZIndex = z + 1,
-        Parent = row,
-    }) :: Frame
-    self:corner(preview, 3)
-    self:stroke(preview, VSC.white, 1, 0.25)
-
-    local swatchHolder = self:make("Frame", {
-        Size = UDim2.new(0, #COLOR_PRESETS * 18, 0, 16),
-        Position = UDim2.new(1, -8, 0.5, 0),
-        AnchorPoint = Vector2.new(1, 0.5),
-        BackgroundTransparency = 1,
-        ZIndex = z + 1,
-        Parent = row,
-    }) :: Frame
-
-    local swatches = {}
-    for idx, preset in ipairs(COLOR_PRESETS) do
-        local swBtn = self:make("TextButton", {
-            Size = UDim2.new(0, 14, 0, 14),
-            Position = UDim2.new(0, (idx - 1) * 18 + 2, 0.5, 0),
-            AnchorPoint = Vector2.new(0, 0.5),
-            BackgroundColor3 = preset.color,
-            BorderSizePixel = 0,
-            Text = "",
-            AutoButtonColor = false,
-            ZIndex = z + 2,
-            Parent = swatchHolder,
-        }) :: TextButton
-        self:corner(swBtn, 3)
-        local swStroke = self:stroke(swBtn, VSC.border, 1, 0)
-        table.insert(swatches, { button = swBtn, stroke = swStroke, color = preset.color })
-
-        swBtn.MouseButton1Click:Connect(function()
-            preview.BackgroundColor3 = preset.color
-            for _, item in ipairs(swatches) do
-                if item.stroke then
-                    item.stroke.Color = (item.button == swBtn) and VSC.white or VSC.border
-                end
-            end
-            onSelect(preset.color, preset.name)
-        end)
-    end
-
-    return {
-        frame = row,
-        label = lbl,
-        preview = preview,
-        swatches = swatches,
-    }
-end
-
-function GhostLib:section(parent: Instance, title: string, pos: UDim2, size: UDim2, zIndex: number?)
-    local z = zIndex or 12
-    local card = self:make("Frame", {
-        Size = size,
-        Position = pos,
-        BackgroundColor3 = VSC.cardBg,
-        BorderSizePixel = 0,
-        ClipsDescendants = true,
-        ZIndex = z,
-        Parent = parent,
-    }) :: Frame
-    self:corner(card, 4)
-    self:stroke(card, VSC.border, 1, 0)
-
-    local bar = self:make("Frame", {
-        Size = UDim2.new(1, 0, 0, 25),
-        BackgroundColor3 = VSC.cardHeader,
-        BorderSizePixel = 0,
-        ZIndex = z + 1,
-        Parent = card,
-    }) :: Frame
-
-    self:make("Frame", {
-        Size = UDim2.new(0, 3, 1, 0),
-        BackgroundColor3 = VSC.accentPrimary,
-        BorderSizePixel = 0,
-        ZIndex = z + 2,
-        Parent = bar,
-    })
-
-    self:make("TextLabel", {
-        Size = UDim2.new(1, -16, 1, 0),
-        Position = UDim2.new(0, 10, 0, 0),
-        BackgroundTransparency = 1,
-        Text = string.upper(title),
-        TextColor3 = VSC.textDim,
-        Font = Enum.Font.Code,
-        TextSize = 10,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = z + 2,
-        Parent = bar,
-    })
-
-    local body = self:make("Frame", {
-        Size = UDim2.new(1, 0, 1, -25),
-        Position = UDim2.new(0, 0, 0, 25),
-        BackgroundTransparency = 1,
-        ZIndex = z + 1,
-        Parent = card,
-    }) :: Frame
-
-    return card, body
-end
-
--- ============================================================================
--- ASSETS
--- ============================================================================
 local Assets = {}
 
-function Assets.loadLogo(): string
+function Assets.loadLogo()
     local asset = ""
     pcall(function()
         if not (writefile and isfile and getcustomasset and isfolder and makefolder) then return end
-        if not isfolder("GhostWare") then makefolder("GhostWare") end
-        if not isfolder("GhostWare/assets") then makefolder("GhostWare/assets") end
+        if not isfolder("LosChupaZorra") then makefolder("LosChupaZorra") end
+        if not isfolder("LosChupaZorra/assets") then makefolder("LosChupaZorra/assets") end
         if not isfile(CONFIG.LOGO_PATH) then
             local data = game:HttpGet(CONFIG.LOGO_URL)
             if type(data) == "string" and data:sub(2, 4) == "PNG" then
@@ -669,15 +129,294 @@ function Assets.loadLogo(): string
     return asset
 end
 
--- ============================================================================
--- UI BUILDER (VS Code Workbench Layout)
--- ============================================================================
-local UIBuilder = {}
+local UI = {}
 
-function UIBuilder.build(logoAsset: string, state: any)
-    local lib = GhostLib.new()
+function UI.new(class, props)
+    local ok, obj = pcall(function()
+        local inst = Instance.new(class)
+        for k, v in pairs(props) do
+            if k ~= "Parent" then
+                inst[k] = v
+            end
+        end
+        if props.Parent then
+            inst.Parent = props.Parent
+        end
+        return inst
+    end)
+    return ok and obj or nil
+end
 
-    local parentGui: Instance? = nil
+function UI.corner(p, r)
+    if not p then return nil end
+    return UI.new("UICorner", { CornerRadius = UDim.new(0, r or 6), Parent = p })
+end
+
+function UI.stroke(p, c, th, tr)
+    if not p then return nil end
+    return UI.new("UIStroke", {
+        Color = c or T.border,
+        Thickness = th or 1,
+        Transparency = tr or 0,
+        ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        Parent = p,
+    })
+end
+
+function UI.makeDraggable(frame, isBlocked)
+    if not frame or not UserInputService then return end
+    local dragging, dragStart, startPos, dragInput
+
+    frame.InputBegan:Connect(function(input)
+        if isBlocked and isBlocked() then return end
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            safeTween(frame, 0.06, {
+                Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            }, Enum.EasingStyle.Sine)
+        end
+    end)
+end
+
+local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos, unitSuffix)
+    local row = {}
+    row.frame = UI.new("Frame", {
+        Size = UDim2.new(1, -16, 0, 40),
+        Position = UDim2.new(0.5, 0, 0, yPos),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.row,
+        BorderSizePixel = 0,
+        ZIndex = 12,
+        Parent = parent,
+    })
+    UI.corner(row.frame, 6)
+    UI.stroke(row.frame, T.border, 1, 0)
+
+    row.titleLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.6, 0, 0, 15),
+        Position = UDim2.new(0, 10, 0, 5),
+        BackgroundTransparency = 1,
+        Text = titleText,
+        TextColor3 = T.white,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+        Parent = row.frame,
+    })
+
+    row.valueLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.35, 0, 0, 15),
+        Position = UDim2.new(1, -10, 0, 5),
+        AnchorPoint = Vector2.new(1, 0),
+        BackgroundTransparency = 1,
+        Text = tostring(initVal) .. (unitSuffix or ""),
+        TextColor3 = T.gray,
+        Font = Enum.Font.GothamBold,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Right,
+        ZIndex = 13,
+        Parent = row.frame,
+    })
+
+    row.hitbox = UI.new("TextButton", {
+        Size = UDim2.new(1, -20, 0, 16),
+        Position = UDim2.new(0.5, 0, 0, 21),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 15,
+        Parent = row.frame,
+    })
+
+    row.track = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 4),
+        Position = UDim2.new(0, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = T.keybg,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = row.hitbox,
+    })
+    UI.corner(row.track, 2)
+
+    local ratio = math.clamp((initVal - minVal) / (maxVal - minVal), 0, 1)
+
+    row.fill = UI.new("Frame", {
+        Size = UDim2.new(ratio, 0, 1, 0),
+        BackgroundColor3 = T.accent,
+        BorderSizePixel = 0,
+        ZIndex = 14,
+        Parent = row.track,
+    })
+    UI.corner(row.fill, 2)
+
+    row.knob = UI.new("Frame", {
+        Size = UDim2.new(0, 10, 0, 10),
+        Position = UDim2.new(ratio, 0, 0.5, 0),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = T.white,
+        BorderSizePixel = 0,
+        ZIndex = 15,
+        Parent = row.track,
+    })
+    UI.corner(row.knob, 5)
+
+    return row
+end
+
+local function createSwitchRow(parent, labelText, defaultEnabled, yPos)
+    local sw = {}
+    sw.button = UI.new("TextButton", {
+        Size = UDim2.new(1, -16, 0, 32),
+        Position = UDim2.new(0.5, 0, 0, yPos),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.row,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = parent,
+    })
+    UI.corner(sw.button, 6)
+    sw.stroke = UI.stroke(sw.button, T.border, 1, 0)
+
+    sw.label = UI.new("TextLabel", {
+        Size = UDim2.new(1, -66, 1, 0),
+        Position = UDim2.new(0, 10, 0, 0),
+        BackgroundTransparency = 1,
+        Text = labelText,
+        TextColor3 = T.white,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+        Parent = sw.button,
+    })
+
+    sw.pill = UI.new("Frame", {
+        Size = UDim2.new(0, 34, 0, 18),
+        Position = UDim2.new(1, -10, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5),
+        BackgroundColor3 = defaultEnabled and T.accent or T.keybg,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = sw.button,
+    })
+    UI.corner(sw.pill, 9)
+    sw.pillStroke = UI.stroke(sw.pill, defaultEnabled and T.accent or T.border, 1, 0)
+
+    sw.knob = UI.new("Frame", {
+        Size = UDim2.new(0, 12, 0, 12),
+        Position = defaultEnabled and UDim2.new(1, -15, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = T.white,
+        BorderSizePixel = 0,
+        ZIndex = 14,
+        Parent = sw.pill,
+    })
+    UI.corner(sw.knob, 6)
+
+    sw.button.MouseEnter:Connect(function()
+        safeTween(sw.button, 0.12, { BackgroundColor3 = T.rowhover })
+        safeTween(sw.stroke, 0.12, { Color = T.borderhi })
+    end)
+    sw.button.MouseLeave:Connect(function()
+        safeTween(sw.button, 0.12, { BackgroundColor3 = T.row })
+        safeTween(sw.stroke, 0.12, { Color = T.border })
+    end)
+
+    return sw
+end
+
+local function createBindRow(parent, titleText, initLabel, yPos)
+    local b = {}
+    b.button = UI.new("TextButton", {
+        Size = UDim2.new(1, -16, 0, 32),
+        Position = UDim2.new(0.5, 0, 0, yPos),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.row,
+        BorderSizePixel = 0,
+        Text = "",
+        AutoButtonColor = false,
+        ZIndex = 12,
+        Parent = parent,
+    })
+    UI.corner(b.button, 6)
+    b.stroke = UI.stroke(b.button, T.border, 1, 0)
+
+    b.title = UI.new("TextLabel", {
+        Size = UDim2.new(0.55, 0, 1, 0),
+        Position = UDim2.new(0, 10, 0, 0),
+        BackgroundTransparency = 1,
+        Text = titleText,
+        TextColor3 = T.white,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 11,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        ZIndex = 13,
+        Parent = b.button,
+    })
+
+    b.badge = UI.new("Frame", {
+        Size = UDim2.new(0, 88, 0, 20),
+        Position = UDim2.new(1, -9, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5),
+        BackgroundColor3 = T.keybg,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = b.button,
+    })
+    UI.corner(b.badge, 5)
+    UI.stroke(b.badge, T.border, 1, 0)
+
+    b.valueLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -6, 1, 0),
+        Position = UDim2.new(0.5, 0, 0, 0),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundTransparency = 1,
+        Text = initLabel,
+        TextColor3 = T.accentsoft,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        ZIndex = 14,
+        Parent = b.badge,
+    })
+
+    b.button.MouseEnter:Connect(function()
+        safeTween(b.button, 0.12, { BackgroundColor3 = T.rowhover })
+        safeTween(b.stroke, 0.12, { Color = T.borderhi })
+    end)
+    b.button.MouseLeave:Connect(function()
+        safeTween(b.button, 0.12, { BackgroundColor3 = T.row })
+        safeTween(b.stroke, 0.12, { Color = T.border })
+    end)
+
+    return b
+end
+
+function UI.build(logoAsset, state)
+    local parentGui = nil
     pcall(function()
         if Services.CoreGui and Services.CoreGui.Name then
             parentGui = Services.CoreGui
@@ -687,649 +426,545 @@ function UIBuilder.build(logoAsset: string, state: any)
         parentGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui") or Players.LocalPlayer:WaitForChild("PlayerGui", 10)
     end
 
-    if parentGui and parentGui:FindFirstChild("GhostWareMenu") then
-        pcall(function()
-            local old = parentGui:FindFirstChild("GhostWareMenu")
-            if old then old:Destroy() end
-        end)
+    if parentGui and parentGui:FindFirstChild("LosChupaZorraMenu") then
+        pcall(function() parentGui:FindFirstChild("LosChupaZorraMenu"):Destroy() end)
     end
 
-    local c: { [string]: any } = {}
-    c.lib = lib
+    local c = {}
 
-    c.gui = lib:make("ScreenGui", {
-        Name = "GhostWareMenu",
+    c.gui = UI.new("ScreenGui", {
+        Name = "LosChupaZorraMenu",
         ResetOnSpawn = false,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
         IgnoreGuiInset = true,
         Parent = parentGui,
     })
 
-    c.overlayFolder = lib:make("Folder", {
-        Name = "GhostWareOverlays",
+    c.espFolder = UI.new("Folder", {
+        Name = "LosChupaZorraESP",
         Parent = c.gui,
     })
 
-    -- Highlight para eliminar muros sin tocar pisos
-    c.selectHighlight = lib:make("Highlight", {
+    c.selectHighlight = UI.new("Highlight", {
         Name = "DeleteWallHighlight",
-        FillColor = VSC.accentDanger,
-        OutlineColor = VSC.white,
+        FillColor = T.red,
+        OutlineColor = T.red,
         FillTransparency = 0.35,
-        OutlineTransparency = 0.1,
+        OutlineTransparency = 0,
         DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
         Enabled = false,
-        Parent = c.overlayFolder,
+        Parent = c.espFolder,
     })
 
-    -- Circulo de FOV
-    c.fovCircle = lib:make("Frame", {
-        Name = "GhostFovCircle",
+    c.fovCircle = UI.new("Frame", {
+        Name = "FovCircle",
         Size = UDim2.new(0, CONFIG.DEFAULT_FOV * 2, 0, CONFIG.DEFAULT_FOV * 2),
         Position = UDim2.new(0.5, 0, 0.5, 0),
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundTransparency = 1,
         Visible = CONFIG.DEFAULT_FOV_ENABLED,
-        ZIndex = 6,
+        ZIndex = 5,
         Parent = c.gui,
-    }) :: Frame
-    lib:corner(c.fovCircle, 999)
-    c.fovCircleStroke = lib:stroke(c.fovCircle, VSC.accentPrimary, 1.5, 0.15)
+    })
+    UI.corner(c.fovCircle, 999)
+    c.fovCircleStroke = UI.stroke(c.fovCircle, T.white, 1, 0.35)
 
-    -- Snapline de FOV hacia el objetivo bloqueado dentro del FOV
-    c.fovSnapline = lib:make("Frame", {
-        Name = "FovTargetSnapline",
-        Size = UDim2.new(0, 0, 0, CONFIG.DEFAULT_SNAPLINE_THICKNESS),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = VSC.accentSecondary,
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 7,
-        Parent = c.gui,
-    }) :: Frame
-
-    c.fovTargetDot = lib:make("Frame", {
-        Name = "FovTargetDot",
-        Size = UDim2.new(0, 8, 0, 8),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
+    -- Ventana limpia estilo Valary
+    c.card = UI.new("Frame", {
+        Size = UDim2.new(0, 356, 0, 396),
+        Position = UDim2.new(0.5, 0, 0.5, 16),
         AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundColor3 = VSC.accentSecondary,
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 8,
-        Parent = c.gui,
-    }) :: Frame
-    lib:corner(c.fovTargetDot, 999)
-
-    -- Ventana principal estilo VS Code
-    c.card = lib:make("Frame", {
-        Size = UDim2.new(0, 780, 0, 470),
-        Position = UDim2.new(0.5, 0, 0.5, 0),
-        AnchorPoint = Vector2.new(0.5, 0.5),
-        BackgroundColor3 = VSC.editorBg,
+        BackgroundColor3 = T.panel,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         ClipsDescendants = true,
         ZIndex = 10,
         Parent = c.gui,
-    }) :: Frame
-    lib:corner(c.card, 6)
-    c.cardStroke = lib:stroke(c.card, VSC.border, 1.2, 0)
+    })
+    UI.corner(c.card, 10)
+    c.cardStroke = UI.stroke(c.card, T.border, 1, 1)
 
-    -- Barra de titulo superior estilo VS Code
-    c.titleBar = lib:make("Frame", {
-        Size = UDim2.new(1, 0, 0, 30),
-        BackgroundColor3 = VSC.titleBar,
+    UI.makeDraggable(c.card, function()
+        return state.activeSlider ~= nil
+    end)
+
+    -- Intro simple y limpia
+    c.loadContent = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundColor3 = T.bg,
+        BackgroundTransparency = 0,
+        ZIndex = 25,
+        Parent = c.card,
+    })
+
+    c.loadLogo = UI.new("ImageLabel", {
+        Size = UDim2.new(0, 64, 0, 64),
+        Position = UDim2.new(0.5, 0, 0.5, -36),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Image = logoAsset,
+        ImageTransparency = 1,
+        ScaleType = Enum.ScaleType.Fit,
+        ZIndex = 26,
+        Parent = c.loadContent,
+    })
+
+    c.loadTitle = UI.new("TextLabel", {
+        Size = UDim2.new(0, 260, 0, 20),
+        Position = UDim2.new(0.5, 0, 0.5, 8),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Text = CONFIG.TITLE,
+        TextColor3 = T.white,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamBold,
+        TextSize = 15,
+        ZIndex = 26,
+        Parent = c.loadContent,
+    })
+
+    c.loadStatus = UI.new("TextLabel", {
+        Size = UDim2.new(0, 220, 0, 14),
+        Position = UDim2.new(0.5, 0, 0.5, 28),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundTransparency = 1,
+        Text = "loading...",
+        TextColor3 = T.muted,
+        TextTransparency = 1,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 10,
+        ZIndex = 26,
+        Parent = c.loadContent,
+    })
+
+    c.progTrack = UI.new("Frame", {
+        Size = UDim2.new(0, 160, 0, 2),
+        Position = UDim2.new(0.5, 0, 0.5, 48),
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        BackgroundColor3 = T.row,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 26,
+        Parent = c.loadContent,
+    })
+
+    c.progFill = UI.new("Frame", {
+        Size = UDim2.new(0, 0, 1, 0),
+        BackgroundColor3 = T.accent,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        ZIndex = 27,
+        Parent = c.progTrack,
+    })
+
+    -- Main Content
+    c.mainContent = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 1, 0),
+        BackgroundTransparency = 1,
+        Visible = false,
+        ZIndex = 11,
+        Parent = c.card,
+    })
+
+    -- Top Bar
+    c.header = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 42),
+        Position = UDim2.new(0, 0, 0, 0),
+        BackgroundColor3 = T.bg,
+        BorderSizePixel = 0,
+        ZIndex = 12,
+        Parent = c.mainContent,
+    })
+
+    c.headerLine = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        Position = UDim2.new(0, 0, 1, -1),
+        BackgroundColor3 = T.border,
         BorderSizePixel = 0,
         ZIndex = 13,
-        Parent = c.card,
-    }) :: Frame
-    lib:stroke(c.titleBar, VSC.border, 1, 0)
+        Parent = c.header,
+    })
 
-    c.logoImg = lib:make("ImageLabel", {
-        Size = UDim2.new(0, 18, 0, 18),
-        Position = UDim2.new(0, 10, 0.5, 0),
+    c.statusDot = UI.new("Frame", {
+        Size = UDim2.new(0, 6, 0, 6),
+        Position = UDim2.new(0, 12, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
+        BackgroundColor3 = T.green,
+        BorderSizePixel = 0,
+        ZIndex = 13,
+        Parent = c.header,
+    })
+    UI.corner(c.statusDot, 3)
+
+    c.logoImg = UI.new("ImageLabel", {
+        Size = UDim2.new(0, 20, 0, 20),
+        Position = UDim2.new(0, 24, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
         Image = logoAsset,
         ScaleType = Enum.ScaleType.Fit,
-        ZIndex = 14,
-        Parent = c.titleBar,
+        ZIndex = 13,
+        Parent = c.header,
     })
 
-    c.titleLabel = lib:make("TextLabel", {
-        Size = UDim2.new(0, 260, 1, 0),
-        Position = UDim2.new(0, 34, 0, 0),
+    c.titleLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0, 210, 0, 18),
+        Position = UDim2.new(0, 50, 0.5, 0),
+        AnchorPoint = Vector2.new(0, 0.5),
         BackgroundTransparency = 1,
-        Text = CONFIG.BRAND .. "  |  " .. CONFIG.VERSION,
-        TextColor3 = VSC.textMain,
-        Font = Enum.Font.Code,
-        TextSize = 11,
+        Text = CONFIG.TITLE,
+        TextColor3 = T.white,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
         TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 14,
-        Parent = c.titleBar,
+        ZIndex = 13,
+        Parent = c.header,
     })
 
-    c.closeBtn = lib:make("TextButton", {
-        Size = UDim2.new(0, 28, 0, 22),
-        Position = UDim2.new(1, -6, 0.5, 0),
+    c.minBtn = UI.new("TextButton", {
+        Size = UDim2.new(0, 22, 0, 22),
+        Position = UDim2.new(1, -38, 0.5, 0),
         AnchorPoint = Vector2.new(1, 0.5),
-        BackgroundColor3 = VSC.rowBg,
-        BorderSizePixel = 0,
-        Text = "X",
-        TextColor3 = VSC.textDim,
-        Font = Enum.Font.Code,
-        TextSize = 11,
+        BackgroundColor3 = T.row,
+        Text = "-",
+        TextColor3 = T.gray,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
         ZIndex = 15,
-        Parent = c.titleBar,
-    }) :: TextButton
-    lib:corner(c.closeBtn, 3)
+        Parent = c.header,
+    })
+    UI.corner(c.minBtn, 5)
+    UI.stroke(c.minBtn, T.border, 1, 0)
 
-    -- Drag desde titleBar
-    do
-        local dragging, dragStart, startPos, dragInput = false, nil, nil, nil
-        c.titleBar.InputBegan:Connect(function(input)
-            if state.activeSlider ~= nil then return end
-            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = true
-                dragStart = input.Position
-                startPos = c.card.Position
-                input.Changed:Connect(function()
-                    if input.UserInputState == Enum.UserInputState.End then
-                        dragging = false
-                    end
-                end)
-            end
-        end)
-        c.titleBar.InputChanged:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-                dragInput = input
-            end
-        end)
-        UserInputService.InputChanged:Connect(function(input)
-            if input == dragInput and dragging then
-                local delta = input.Position - dragStart
-                safeTween(c.card, 0.05, {
-                    Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-                }, Enum.EasingStyle.Sine)
-            end
-        end)
-    end
+    c.closeBtn = UI.new("TextButton", {
+        Size = UDim2.new(0, 22, 0, 22),
+        Position = UDim2.new(1, -12, 0.5, 0),
+        AnchorPoint = Vector2.new(1, 0.5),
+        BackgroundColor3 = T.row,
+        Text = "x",
+        TextColor3 = T.gray,
+        Font = Enum.Font.GothamBold,
+        TextSize = 12,
+        ZIndex = 15,
+        Parent = c.header,
+    })
+    UI.corner(c.closeBtn, 5)
+    UI.stroke(c.closeBtn, T.border, 1, 0)
 
-    -- Barra lateral izquierda (Explorer de modulos)
-    c.sideBar = lib:make("Frame", {
-        Size = UDim2.new(0, 165, 1, -30),
-        Position = UDim2.new(0, 0, 0, 30),
-        BackgroundColor3 = VSC.sideBar,
-        BorderSizePixel = 0,
-        ZIndex = 12,
-        Parent = c.card,
-    }) :: Frame
-    lib:stroke(c.sideBar, VSC.border, 1, 0)
+    c.closeBtn.MouseEnter:Connect(function() safeTween(c.closeBtn, 0.12, { BackgroundColor3 = T.red, TextColor3 = T.white }) end)
+    c.closeBtn.MouseLeave:Connect(function() safeTween(c.closeBtn, 0.12, { BackgroundColor3 = T.row, TextColor3 = T.gray }) end)
+    c.minBtn.MouseEnter:Connect(function() safeTween(c.minBtn, 0.12, { BackgroundColor3 = T.rowhover, TextColor3 = T.white }) end)
+    c.minBtn.MouseLeave:Connect(function() safeTween(c.minBtn, 0.12, { BackgroundColor3 = T.row, TextColor3 = T.gray }) end)
 
-    lib:make("TextLabel", {
-        Size = UDim2.new(1, -16, 0, 24),
-        Position = UDim2.new(0, 10, 0, 4),
+    -- Body
+    c.body = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 1, -42),
+        Position = UDim2.new(0, 0, 0, 42),
         BackgroundTransparency = 1,
-        Text = "EXPLORER",
-        TextColor3 = VSC.textMuted,
-        Font = Enum.Font.Code,
-        TextSize = 10,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        ZIndex = 13,
-        Parent = c.sideBar,
+        ZIndex = 11,
+        Parent = c.mainContent,
     })
 
-    local navDefs = {
-        { id = "Combat",   file = "combat.lua" },
-        { id = "Visuals",  file = "visuals.lua" },
-        { id = "Vehicle",  file = "vehicle.lua" },
-        { id = "SBX",      file = "southbronx.lua" },
-        { id = "Config",   file = "config.lua" },
-    }
-
-    c.navButtons = {}
-    for idx, item in ipairs(navDefs) do
-        local yOff = 32 + (idx - 1) * 32
-        local btn = lib:make("TextButton", {
-            Size = UDim2.new(1, -10, 0, 28),
-            Position = UDim2.new(0, 5, 0, yOff),
-            BackgroundColor3 = idx == 1 and VSC.rowHover or VSC.sideBar,
-            BackgroundTransparency = idx == 1 and 0 or 1,
-            BorderSizePixel = 0,
-            Text = "",
-            AutoButtonColor = false,
-            ZIndex = 13,
-            Parent = c.sideBar,
-        }) :: TextButton
-        lib:corner(btn, 4)
-
-        local leftAccent = lib:make("Frame", {
-            Size = UDim2.new(0, 2, 0.7, 0),
-            Position = UDim2.new(0, 2, 0.5, 0),
-            AnchorPoint = Vector2.new(0, 0.5),
-            BackgroundColor3 = VSC.accentPrimary,
-            BackgroundTransparency = idx == 1 and 0 or 1,
-            BorderSizePixel = 0,
-            ZIndex = 14,
-            Parent = btn,
-        }) :: Frame
-
-        local lbl = lib:make("TextLabel", {
-            Size = UDim2.new(1, -16, 1, 0),
-            Position = UDim2.new(0, 12, 0, 0),
-            BackgroundTransparency = 1,
-            Text = item.file,
-            TextColor3 = idx == 1 and VSC.textMain or VSC.textDim,
-            Font = Enum.Font.Code,
-            TextSize = 11,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            ZIndex = 14,
-            Parent = btn,
-        }) :: TextLabel
-
-        c.navButtons[item.id] = {
-            button = btn,
-            accent = leftAccent,
-            label = lbl,
-        }
-    end
-
-    -- Area de editor principal (pestanas superiores + filtro + contenido)
-    c.editorArea = lib:make("Frame", {
-        Size = UDim2.new(1, -165, 1, -30),
-        Position = UDim2.new(0, 165, 0, 30),
-        BackgroundTransparency = 1,
-        ZIndex = 12,
-        Parent = c.card,
-    }) :: Frame
-
-    c.tabStrip = lib:make("Frame", {
-        Size = UDim2.new(1, 0, 0, 34),
-        BackgroundColor3 = VSC.titleBar,
+    -- Minimalist Tab Bar
+    c.tabBar = UI.new("Frame", {
+        Size = UDim2.new(1, -16, 0, 28),
+        Position = UDim2.new(0.5, 0, 0, 8),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.bg,
         BorderSizePixel = 0,
-        ZIndex = 13,
-        Parent = c.editorArea,
-    }) :: Frame
-    lib:stroke(c.tabStrip, VSC.border, 1, 0)
+        ZIndex = 12,
+        Parent = c.body,
+    })
+    UI.corner(c.tabBar, 6)
+    UI.stroke(c.tabBar, T.border, 1, 0)
 
-    c.subTabButtons = {}
-    for sIdx = 1, 3 do
-        local sBtn = lib:make("TextButton", {
-            Size = UDim2.new(0, 104, 1, -6),
-            Position = UDim2.new(0, 8 + (sIdx - 1) * 110, 0.5, 0),
-            AnchorPoint = Vector2.new(0, 0.5),
-            BackgroundColor3 = sIdx == 1 and VSC.editorBg or VSC.rowBg,
+    local function makeTab(text, index, total)
+        local w = 1 / total
+        local btn = UI.new("TextButton", {
+            Size = UDim2.new(w, -4, 1, -4),
+            Position = UDim2.new(w * (index - 1), 2, 0, 2),
+            BackgroundColor3 = index == 1 and T.row or T.bg,
+            BackgroundTransparency = index == 1 and 0 or 1,
             BorderSizePixel = 0,
-            Text = "Section " .. tostring(sIdx),
-            TextColor3 = sIdx == 1 and VSC.textMain or VSC.textDim,
-            Font = Enum.Font.Code,
+            Text = text,
+            TextColor3 = index == 1 and T.white or T.muted,
+            Font = Enum.Font.GothamBold,
             TextSize = 10,
             AutoButtonColor = false,
-            ZIndex = 14,
-            Parent = c.tabStrip,
-        }) :: TextButton
-        lib:corner(sBtn, 4)
-        local sSt = lib:stroke(sBtn, sIdx == 1 and VSC.accentPrimary or VSC.border, 1, 0)
-        c.subTabButtons[sIdx] = { button = sBtn, stroke = sSt }
+            ZIndex = 13,
+            Parent = c.tabBar,
+        })
+        UI.corner(btn, 4)
+        return btn
     end
 
-    c.searchInput = lib:make("TextBox", {
-        Size = UDim2.new(0, 185, 0, 24),
-        Position = UDim2.new(1, -10, 0.5, 0),
-        AnchorPoint = Vector2.new(1, 0.5),
-        BackgroundColor3 = VSC.inputBg,
+    c.tabAim = makeTab("AIM", 1, 3)
+    c.tabEsp = makeTab("ESP", 2, 3)
+    c.tabMisc = makeTab("MISC", 3, 3)
+
+    -- Pages
+    local function makePage()
+        return UI.new("Frame", {
+            Size = UDim2.new(1, 0, 1, -76),
+            Position = UDim2.new(0, 0, 0, 42),
+            BackgroundTransparency = 1,
+            Visible = false,
+            ZIndex = 12,
+            Parent = c.body,
+        })
+    end
+
+    c.pageAim = makePage()
+    c.pageAim.Visible = true
+    c.pageEsp = makePage()
+    c.pageMisc = makePage()
+
+    -- AIM TAB
+    c.aimKeyBind = createBindRow(c.pageAim, "Aim Key", getInputLabel(CONFIG.DEFAULT_AIM_KEY), 2)
+    c.fovSlider = createSliderRow(c.pageAim, "FOV Radius", CONFIG.MIN_FOV, CONFIG.MAX_FOV, CONFIG.DEFAULT_FOV, 40, "")
+    c.smoothSlider = createSliderRow(c.pageAim, "Smoothness", CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH, CONFIG.DEFAULT_SMOOTH, 86, "")
+    c.fovSwitch = createSwitchRow(c.pageAim, "Draw FOV Circle", CONFIG.DEFAULT_FOV_ENABLED, 132)
+    c.wallSwitch = createSwitchRow(c.pageAim, "Visibility Check", CONFIG.DEFAULT_WALL_CHECK, 170)
+
+    -- ESP TAB
+    c.espSwitch = createSwitchRow(c.pageEsp, "Enable Player ESP", CONFIG.DEFAULT_ESP_ENABLED, 2)
+    c.espDistSlider = createSliderRow(c.pageEsp, "ESP Distance", CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE, CONFIG.DEFAULT_ESP_DISTANCE, 40, " st")
+
+    c.espInfoBox = UI.new("Frame", {
+        Size = UDim2.new(1, -16, 0, 34),
+        Position = UDim2.new(0.5, 0, 0, 86),
+        AnchorPoint = Vector2.new(0.5, 0),
+        BackgroundColor3 = T.row,
         BorderSizePixel = 0,
-        Text = "",
-        PlaceholderText = "Filter options...",
-        PlaceholderColor3 = VSC.textMuted,
-        TextColor3 = VSC.textMain,
-        Font = Enum.Font.Code,
-        TextSize = 11,
-        ClearTextOnFocus = false,
-        ZIndex = 14,
-        Parent = c.tabStrip,
-    }) :: TextBox
-    lib:corner(c.searchInput, 4)
-    lib:stroke(c.searchInput, VSC.border, 1, 0)
+        ZIndex = 12,
+        Parent = c.pageEsp,
+    })
+    UI.corner(c.espInfoBox, 6)
+    UI.stroke(c.espInfoBox, T.border, 1, 0)
 
-    c.pageHost = lib:make("Frame", {
-        Size = UDim2.new(1, -16, 1, -46),
-        Position = UDim2.new(0, 8, 0, 40),
+    c.espStatsLabel = UI.new("TextLabel", {
+        Size = UDim2.new(1, -16, 1, 0),
+        Position = UDim2.new(0.5, 0, 0, 0),
+        AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
+        Text = "Targets: 0  |  Team Check: ON",
+        TextColor3 = T.gray,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 10,
         ZIndex = 13,
-        Parent = c.editorArea,
-    }) :: Frame
+        Parent = c.espInfoBox,
+    })
 
-    -- ================= PAGINA 1: COMBAT =================
-    local combatPage = lib:make("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1,
-        Visible = true,
-        ZIndex = 13,
-        Parent = c.pageHost,
-    }) :: Frame
+    -- MISC TAB
+    c.carFlySwitch = createSwitchRow(c.pageMisc, "Car Fly", CONFIG.DEFAULT_CAR_FLY_ENABLED, 2)
+    c.carFlyBind = createBindRow(c.pageMisc, "Car Fly Key", getInputLabel(CONFIG.DEFAULT_CAR_FLY_KEY), 40)
+    c.carFlySpeedSlider = createSliderRow(c.pageMisc, "Car Fly Speed", CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED, CONFIG.DEFAULT_CAR_FLY_SPEED, 78, "")
+    c.deleteBind = createBindRow(c.pageMisc, "Delete Wall Key", getInputLabel(CONFIG.DEFAULT_DELETE_STRUCT_KEY), 124)
+    c.hideBind = createBindRow(c.pageMisc, "Hide Menu Key", getInputLabel(CONFIG.DEFAULT_TOGGLE_KEY), 162)
 
-    local _, aimSecBody = lib:section(combatPage, "Aimbot & FOV Snapline", UDim2.new(0, 0, 0, 0), UDim2.new(0.5, -5, 0, 224))
-    c.aimKeyBtn = lib:dualButton(aimSecBody, "BIND", "Aim Key: " .. getInputLabel(CONFIG.DEFAULT_AIM_KEY), UDim2.new(0, 6, 0, 6), UDim2.new(1, -12, 0, 25), VSC.accentPrimary, VSC.accentSecondary)
-    c.fovCheck = lib:checkbox(aimSecBody, "FOV Circle", CONFIG.DEFAULT_FOV_ENABLED, 35)
-    c.snaplineCheck = lib:checkbox(aimSecBody, "FOV Target Snapline", CONFIG.DEFAULT_SNAPLINE_ENABLED, 60)
-    c.fovSlider = lib:slider(aimSecBody, "FOV Radius", CONFIG.MIN_FOV, CONFIG.MAX_FOV, CONFIG.DEFAULT_FOV, 86, "")
-    c.snapSizeSlider = lib:slider(aimSecBody, "Snapline Size", CONFIG.MIN_SNAPLINE_THICKNESS, CONFIG.MAX_SNAPLINE_THICKNESS, CONFIG.DEFAULT_SNAPLINE_THICKNESS, 112, "px")
-    c.snapColorRow = lib:colorRow(aimSecBody, "Snapline Color", state.snaplineColor, 138, function(col)
-        state.setSnaplineColor(col)
-    end)
-    c.smoothSlider = lib:slider(aimSecBody, "Aim Smooth", CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH, CONFIG.DEFAULT_SMOOTH, 166, "")
-
-    local _, filterSecBody = lib:section(combatPage, "Target Checks", UDim2.new(0.5, 5, 0, 0), UDim2.new(0.5, -5, 0, 224))
-    c.wallCheckBox = lib:checkbox(filterSecBody, "Wall Check (Line of Sight)", CONFIG.DEFAULT_WALL_CHECK, 8)
-    c.teamCheckBox = lib:checkbox(filterSecBody, "Team Check", CONFIG.DEFAULT_TEAM_CHECK, 34)
-    c.clearLockBtn = lib:dualButton(filterSecBody, "LOCK", "Reset Locked Target", UDim2.new(0, 6, 0, 64), UDim2.new(1, -12, 0, 25), VSC.accentSecondary, VSC.accentPrimary)
-
-    local _, wlSecBody = lib:section(combatPage, "Aimbot Whitelist", UDim2.new(0, 0, 0, 232), UDim2.new(1, 0, 0, 156))
-    c.whitelistScroll = lib:make("ScrollingFrame", {
-        Size = UDim2.new(1, -12, 1, -10),
-        Position = UDim2.new(0, 6, 0, 5),
-        BackgroundColor3 = VSC.inputBg,
+    -- Footer
+    c.footer = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 28),
+        Position = UDim2.new(0, 0, 1, -28),
+        BackgroundColor3 = T.bg,
         BorderSizePixel = 0,
-        ScrollBarThickness = 4,
-        ScrollBarImageColor3 = VSC.accentPrimary,
-        CanvasSize = UDim2.new(0, 0, 0, 0),
-        ZIndex = 15,
-        Parent = wlSecBody,
-    }) :: ScrollingFrame
-    lib:corner(c.whitelistScroll, 4)
-    lib:make("UIListLayout", {
-        Padding = UDim.new(0, 4),
-        SortOrder = Enum.SortOrder.Name,
-        Parent = c.whitelistScroll,
-    })
-    lib:make("UIPadding", {
-        PaddingTop = UDim.new(0, 4),
-        PaddingBottom = UDim.new(0, 4),
-        PaddingLeft = UDim.new(0, 4),
-        PaddingRight = UDim.new(0, 4),
-        Parent = c.whitelistScroll,
+        ZIndex = 12,
+        Parent = c.body,
     })
 
-    -- ================= PAGINA 2: VISUALS (ORDENADO ESP + COLORES) =================
-    local visualsPage = lib:make("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1,
-        Visible = false,
+    c.footerLine = UI.new("Frame", {
+        Size = UDim2.new(1, 0, 0, 1),
+        Position = UDim2.new(0, 0, 0, 0),
+        BackgroundColor3 = T.border,
+        BorderSizePixel = 0,
         ZIndex = 13,
-        Parent = c.pageHost,
-    }) :: Frame
-
-    local _, espModesBody = lib:section(visualsPage, "ESP Modules & Box Modes", UDim2.new(0, 0, 0, 0), UDim2.new(0.5, -5, 1, 0))
-    c.espMasterCheck = lib:checkbox(espModesBody, "Master ESP Enabled", CONFIG.DEFAULT_ESP_ENABLED, 6)
-    c.boxEspCheck = lib:checkbox(espModesBody, "Box ESP (2D Frame)", CONFIG.DEFAULT_BOX_ENABLED, 31)
-    c.cornerBoxCheck = lib:checkbox(espModesBody, "Corner Box ESP", CONFIG.DEFAULT_CORNER_BOX, 56)
-    c.tracerEspCheck = lib:checkbox(espModesBody, "Tracer Lines ESP", CONFIG.DEFAULT_TRACER_ENABLED, 81)
-    c.nameEspCheck = lib:checkbox(espModesBody, "Name Tag ESP", CONFIG.DEFAULT_NAME_ESP, 106)
-    c.distEspCheck = lib:checkbox(espModesBody, "Distance ESP", CONFIG.DEFAULT_DIST_ESP, 131)
-    c.healthEspCheck = lib:checkbox(espModesBody, "Health Bar ESP", CONFIG.DEFAULT_HEALTH_ESP, 156)
-    c.chamsEspCheck = lib:checkbox(espModesBody, "Chams Highlight ESP", CONFIG.DEFAULT_CHAMS_ESP, 181)
-    c.fullbrightCheck = lib:checkbox(espModesBody, "Fullbright Map", CONFIG.DEFAULT_FULLBRIGHT, 206)
-    c.espDistSlider = lib:slider(espModesBody, "Max Distance", CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE, CONFIG.DEFAULT_ESP_DISTANCE, 234, "m")
-    c.boxThickSlider = lib:slider(espModesBody, "Box Thickness", CONFIG.MIN_BOX_THICKNESS, CONFIG.MAX_BOX_THICKNESS, CONFIG.DEFAULT_BOX_THICKNESS, 260, "px")
-
-    local _, espColorsBody = lib:section(visualsPage, "ESP Colors By Module", UDim2.new(0.5, 5, 0, 0), UDim2.new(0.5, -5, 1, 0))
-    c.boxColorRow = lib:colorRow(espColorsBody, "Box ESP Color", state.boxColor, 8, function(col)
-        state.setBoxColor(col)
-    end)
-    c.cornerColorRow = lib:colorRow(espColorsBody, "Corner ESP Color", state.cornerColor, 38, function(col)
-        state.setCornerColor(col)
-    end)
-    c.tracerColorRow = lib:colorRow(espColorsBody, "Tracer ESP Color", state.tracerColor, 68, function(col)
-        state.setTracerColor(col)
-    end)
-    c.nameColorRow = lib:colorRow(espColorsBody, "Name/Dist Color", state.nameColor, 98, function(col)
-        state.setNameColor(col)
-    end)
-    c.chamsColorRow = lib:colorRow(espColorsBody, "Chams Color", state.chamsColor, 128, function(col)
-        state.setChamsColor(col)
-    end)
-
-    -- ================= PAGINA 3: VEHICLE =================
-    local vehiclePage = lib:make("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
-        BackgroundTransparency = 1,
-        Visible = false,
-        ZIndex = 13,
-        Parent = c.pageHost,
-    }) :: Frame
-
-    local _, vehLeftBody = lib:section(vehiclePage, "Vehicle Flight", UDim2.new(0, 0, 0, 0), UDim2.new(0.5, -5, 1, 0))
-    c.carFlyCheck = lib:checkbox(vehLeftBody, "Car Fly Enabled", CONFIG.DEFAULT_CAR_FLY_ENABLED, 8)
-    c.carFlyKeyBtn = lib:dualButton(vehLeftBody, "FLY KEY", "Key: " .. getInputLabel(CONFIG.DEFAULT_CAR_FLY_KEY), UDim2.new(0, 6, 0, 36), UDim2.new(1, -12, 0, 25), VSC.accentPrimary, VSC.accentSecondary)
-    c.carFlySpeedSlider = lib:slider(vehLeftBody, "Car Fly Speed", CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED, CONFIG.DEFAULT_CAR_FLY_SPEED, 68, "")
-    c.vehBoostCheck = lib:checkbox(vehLeftBody, "Vehicle Speed Boost", CONFIG.DEFAULT_VEH_BOOST, 98)
-
-    local _, vehRightBody = lib:section(vehiclePage, "Controls", UDim2.new(0.5, 5, 0, 0), UDim2.new(0.5, -5, 1, 0))
-    lib:make("TextLabel", {
-        Size = UDim2.new(1, -16, 1, -16),
-        Position = UDim2.new(0, 8, 0, 8),
-        BackgroundTransparency = 1,
-        Text = "Hold Car Fly Key (F) inside vehicle\nW / A / S / D : Drive & Steer\nE : Ascend\nQ : Descend\nRelease key to land",
-        TextColor3 = VSC.textDim,
-        Font = Enum.Font.Code,
-        TextSize = 11,
-        TextXAlignment = Enum.TextXAlignment.Left,
-        TextYAlignment = Enum.TextYAlignment.Top,
-        TextWrapped = true,
-        ZIndex = 15,
-        Parent = vehRightBody,
+        Parent = c.footer,
     })
 
-    -- ================= PAGINA 4: SOUTH BRONX =================
-    local sbxPage = lib:make("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
+    c.creditLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.7, 0, 1, 0),
+        Position = UDim2.new(0, 10, 0, 0),
         BackgroundTransparency = 1,
-        Visible = false,
-        ZIndex = 13,
-        Parent = c.pageHost,
-    }) :: Frame
-
-    local _, wallSecBody = lib:section(sbxPage, "Delete Wall (No Floors)", UDim2.new(0, 0, 0, 0), UDim2.new(0.5, -5, 1, 0))
-    c.deleteWallKeyBtn = lib:dualButton(wallSecBody, "DEL KEY", "Wall Key: " .. getInputLabel(CONFIG.DEFAULT_DELETE_WALL_KEY), UDim2.new(0, 6, 0, 8), UDim2.new(1, -12, 0, 25), VSC.accentDanger, VSC.accentSecondary)
-    c.clearWallHlBtn = lib:dualButton(wallSecBody, "CLEAR", "Clear Target Highlight", UDim2.new(0, 6, 0, 40), UDim2.new(1, -12, 0, 25), VSC.accentPrimary, VSC.accentSecondary)
-    lib:make("TextLabel", {
-        Size = UDim2.new(1, -16, 0, 68),
-        Position = UDim2.new(0, 8, 0, 74),
-        BackgroundTransparency = 1,
-        Text = "Hold key to highlight vertical wall.\nFloors and ground slabs are ignored.\nRelease key to remove highlighted wall.",
-        TextColor3 = VSC.textMuted,
-        Font = Enum.Font.Code,
+        Text = "echo por : Martin y Tu Hermana",
+        TextColor3 = T.muted,
+        Font = Enum.Font.GothamMedium,
         TextSize = 10,
         TextXAlignment = Enum.TextXAlignment.Left,
-        TextWrapped = true,
-        ZIndex = 15,
-        Parent = wallSecBody,
+        ZIndex = 13,
+        Parent = c.footer,
     })
 
-    local _, sbxUtilBody = lib:section(sbxPage, "South Bronx Utilities", UDim2.new(0.5, 5, 0, 0), UDim2.new(0.5, -5, 1, 0))
-    c.instantRespawnCheck = lib:checkbox(sbxUtilBody, "Instant Respawn", CONFIG.DEFAULT_INSTANT_RESPAWN, 8)
-    c.autoLootCheck = lib:checkbox(sbxUtilBody, "Auto Loot Magnet", CONFIG.DEFAULT_AUTO_LOOT, 34)
-    c.noRagdollCheck = lib:checkbox(sbxUtilBody, "Anti Ragdoll", CONFIG.DEFAULT_NO_RAGDOLL, 60)
-    c.noFallCheck = lib:checkbox(sbxUtilBody, "Anti Fall Damage", CONFIG.DEFAULT_NO_FALL, 86)
-    c.forceRespawnBtn = lib:dualButton(sbxUtilBody, "ACTION", "Force Respawn Now", UDim2.new(0, 6, 0, 118), UDim2.new(1, -12, 0, 25), VSC.accentOk, VSC.accentPrimary)
-
-    -- ================= PAGINA 5: CONFIG (SOLO LO NECESARIO) =================
-    local configPage = lib:make("Frame", {
-        Size = UDim2.new(1, 0, 1, 0),
+    c.fpsLabel = UI.new("TextLabel", {
+        Size = UDim2.new(0.25, 0, 1, 0),
+        Position = UDim2.new(1, -10, 0, 0),
+        AnchorPoint = Vector2.new(1, 0),
         BackgroundTransparency = 1,
-        Visible = false,
+        Text = "60 fps",
+        TextColor3 = T.gray,
+        Font = Enum.Font.GothamBold,
+        TextSize = 10,
+        TextXAlignment = Enum.TextXAlignment.Right,
         ZIndex = 13,
-        Parent = c.pageHost,
-    }) :: Frame
+        Parent = c.footer,
+    })
 
-    local _, cfgBody = lib:section(configPage, "Keybind & Whitelist Reset", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0))
-    c.hideKeyBtn = lib:dualButton(cfgBody, "MENU KEY", "Hide Menu Key: " .. getInputLabel(CONFIG.DEFAULT_TOGGLE_KEY), UDim2.new(0, 6, 0, 10), UDim2.new(1, -12, 0, 28), VSC.accentPrimary, VSC.accentSecondary)
-    c.clearWlBtn = lib:dualButton(cfgBody, "RESET", "Clear Aimbot Whitelist", UDim2.new(0, 6, 0, 46), UDim2.new(1, -12, 0, 28), VSC.accentSecondary, VSC.accentPrimary)
-
-    c.pages = {
-        Combat = combatPage,
-        Visuals = visualsPage,
-        Vehicle = vehiclePage,
-        SBX = sbxPage,
-        Config = configPage,
-    }
-
-    -- Notificacion tipo status bar
-    c.toast = lib:make("Frame", {
-        Size = UDim2.new(0, 295, 0, 48),
-        Position = UDim2.new(0, 16, 0, -60),
-        BackgroundColor3 = VSC.titleBar,
+    -- Toast
+    c.toast = UI.new("Frame", {
+        Size = UDim2.new(0, 270, 0, 48),
+        Position = UDim2.new(0, 14, 0, -60),
+        AnchorPoint = Vector2.new(0, 0),
+        BackgroundColor3 = T.panel,
         BorderSizePixel = 0,
         ZIndex = 300,
         Parent = c.gui,
-    }) :: Frame
-    lib:corner(c.toast, 4)
-    lib:stroke(c.toast, VSC.border, 1, 0)
+    })
+    UI.corner(c.toast, 8)
+    UI.stroke(c.toast, T.border, 1, 0)
 
-    c.toastStrip = lib:make("Frame", {
-        Size = UDim2.new(0, 3, 1, -8),
-        Position = UDim2.new(0, 5, 0.5, 0),
+    c.toastBar = UI.new("Frame", {
+        Size = UDim2.new(0, 2, 0.6, 0),
+        Position = UDim2.new(0, 10, 0.5, 0),
         AnchorPoint = Vector2.new(0, 0.5),
-        BackgroundColor3 = VSC.accentPrimary,
+        BackgroundColor3 = T.accent,
         BorderSizePixel = 0,
         ZIndex = 301,
         Parent = c.toast,
-    }) :: Frame
+    })
 
-    c.toastTitle = lib:make("TextLabel", {
-        Size = UDim2.new(1, -22, 0, 15),
-        Position = UDim2.new(0, 14, 0, 7),
+    c.toastTitle = UI.new("TextLabel", {
+        Size = UDim2.new(1, -26, 0, 14),
+        Position = UDim2.new(0, 20, 0, 8),
         BackgroundTransparency = 1,
         Text = "",
-        TextColor3 = VSC.textMain,
-        Font = Enum.Font.Code,
+        TextColor3 = T.white,
+        Font = Enum.Font.GothamBold,
         TextSize = 11,
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 301,
         Parent = c.toast,
-    }) :: TextLabel
+    })
 
-    c.toastMsg = lib:make("TextLabel", {
-        Size = UDim2.new(1, -22, 0, 14),
-        Position = UDim2.new(0, 14, 0, 24),
+    c.toastMsg = UI.new("TextLabel", {
+        Size = UDim2.new(1, -26, 0, 14),
+        Position = UDim2.new(0, 20, 0, 25),
         BackgroundTransparency = 1,
         Text = "",
-        TextColor3 = VSC.textDim,
+        TextColor3 = T.gray,
         Font = Enum.Font.GothamMedium,
         TextSize = 10,
         TextXAlignment = Enum.TextXAlignment.Left,
         ZIndex = 301,
         Parent = c.toast,
-    }) :: TextLabel
+    })
 
     return c
 end
 
--- ============================================================================
--- GHOSTWARE CONTROLLER
--- ============================================================================
-local GhostWare = {}
+local Menu = {}
 
-function GhostWare.new()
-    local self: { [string]: any } = {
+function Menu.new()
+    local self = {
         ui = nil,
-        activeTab = "Combat",
-        activeSubTab = 1,
-        filterText = "",
-
-        toggleKey = CONFIG.DEFAULT_TOGGLE_KEY,
         aimKey = CONFIG.DEFAULT_AIM_KEY,
+        toggleKey = CONFIG.DEFAULT_TOGGLE_KEY,
+        carFlyEnabled = CONFIG.DEFAULT_CAR_FLY_ENABLED,
         carFlyKey = CONFIG.DEFAULT_CAR_FLY_KEY,
-        deleteWallKey = CONFIG.DEFAULT_DELETE_WALL_KEY,
-
+        carFlySpeed = CONFIG.DEFAULT_CAR_FLY_SPEED,
+        carFlyHeld = false,
+        deleteStructKey = CONFIG.DEFAULT_DELETE_STRUCT_KEY,
+        deleteStructHeld = false,
+        hoveredStructureTarget = nil,
         fov = CONFIG.DEFAULT_FOV,
         fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
-        snaplineEnabled = CONFIG.DEFAULT_SNAPLINE_ENABLED,
-        snaplineThickness = CONFIG.DEFAULT_SNAPLINE_THICKNESS,
-        snaplineColor = Color3.fromRGB(168, 85, 247),
-
         smooth = CONFIG.DEFAULT_SMOOTH,
+        espEnabled = CONFIG.DEFAULT_ESP_ENABLED,
         wallCheck = CONFIG.DEFAULT_WALL_CHECK,
-        teamCheck = CONFIG.DEFAULT_TEAM_CHECK,
+        espDistance = CONFIG.DEFAULT_ESP_DISTANCE,
         aimActive = false,
         lockedPlayer = nil,
         lockedPart = nil,
-        whitelist = {},
-
-        espEnabled = CONFIG.DEFAULT_ESP_ENABLED,
-        boxEnabled = CONFIG.DEFAULT_BOX_ENABLED,
-        cornerBoxEnabled = CONFIG.DEFAULT_CORNER_BOX,
-        boxThickness = CONFIG.DEFAULT_BOX_THICKNESS,
-        tracerEnabled = CONFIG.DEFAULT_TRACER_ENABLED,
-        nameEspEnabled = CONFIG.DEFAULT_NAME_ESP,
-        distEspEnabled = CONFIG.DEFAULT_DIST_ESP,
-        healthEspEnabled = CONFIG.DEFAULT_HEALTH_ESP,
-        chamsEspEnabled = CONFIG.DEFAULT_CHAMS_ESP,
-        espDistance = CONFIG.DEFAULT_ESP_DISTANCE,
-
-        boxColor = Color3.fromRGB(56, 189, 248),
-        cornerColor = Color3.fromRGB(168, 85, 247),
-        tracerColor = Color3.fromRGB(56, 189, 248),
-        nameColor = Color3.fromRGB(241, 245, 249),
-        chamsColor = Color3.fromRGB(244, 63, 94),
-
-        carFlyEnabled = CONFIG.DEFAULT_CAR_FLY_ENABLED,
-        carFlySpeed = CONFIG.DEFAULT_CAR_FLY_SPEED,
-        carFlyHeld = false,
-        vehBoostEnabled = CONFIG.DEFAULT_VEH_BOOST,
-
-        deleteWallHeld = false,
-        hoveredWallTarget = nil,
-        instantRespawn = CONFIG.DEFAULT_INSTANT_RESPAWN,
-        autoLoot = CONFIG.DEFAULT_AUTO_LOOT,
-        noRagdoll = CONFIG.DEFAULT_NO_RAGDOLL,
-        fullbright = CONFIG.DEFAULT_FULLBRIGHT,
-        noFallDamage = CONFIG.DEFAULT_NO_FALL,
-        savedLighting = nil,
-
+        activeTab = "aim",
+        minimized = false,
         listeningFor = nil,
         ignoreNextClick = false,
         activeSlider = nil,
         menuVisible = true,
         destroyed = false,
         initialPlaceId = game.PlaceId,
-        lastDeathRespawnClock = 0,
-        lastLootScanClock = 0,
-        lastEspRefresh = 0,
         toastThread = nil,
         connections = {},
-        espVisuals = {},
+        espCache = {},
+        lastEspRefresh = 0,
+        fpsAccum = 0,
+        fpsFrames = 0,
     }
 
-    function self.track(conn: RBXScriptConnection?)
+    function self.trackConn(conn)
         if conn then
             table.insert(self.connections, conn)
         end
         return conn
     end
 
-    function self.notify(title: string, msg: string, stripColor: Color3?)
+    function self.notify(title, msg, color)
         if self.destroyed then return end
         local ui = self.ui
         if not ui or not ui.toast then return end
         ui.toastTitle.Text = title
         ui.toastMsg.Text = msg
-        ui.toastStrip.BackgroundColor3 = stripColor or VSC.accentPrimary
+        ui.toastBar.BackgroundColor3 = color or T.accent
 
         if self.toastThread then
             pcall(function() task.cancel(self.toastThread) end)
             self.toastThread = nil
         end
 
-        safeTween(ui.toast, 0.3, { Position = UDim2.new(0, 16, 0, 16) }, Enum.EasingStyle.Back)
-        self.toastThread = task.delay(2.6, function()
+        safeTween(ui.toast, 0.32, { Position = UDim2.new(0, 14, 0, 14) }, Enum.EasingStyle.Quart)
+        self.toastThread = task.delay(2.5, function()
             if not self.destroyed and ui and ui.toast then
-                safeTween(ui.toast, 0.25, { Position = UDim2.new(0, 16, 0, -60) })
+                safeTween(ui.toast, 0.25, { Position = UDim2.new(0, 14, 0, -60) })
             end
             self.toastThread = nil
         end)
+    end
+
+    function self.selectTab(tabName)
+        self.activeTab = tabName
+        local ui = self.ui
+        if not ui then return end
+
+        local tabs = {
+            aim = { btn = ui.tabAim, page = ui.pageAim },
+            esp = { btn = ui.tabEsp, page = ui.pageEsp },
+            misc = { btn = ui.tabMisc, page = ui.pageMisc },
+        }
+
+        for k, entry in pairs(tabs) do
+            local active = (k == tabName)
+            entry.page.Visible = active
+            safeTween(entry.btn, 0.12, {
+                BackgroundTransparency = active and 0 or 1,
+                TextColor3 = active and T.white or T.muted,
+            })
+        end
+    end
+
+    function self.toggleMinimize()
+        self.minimized = not self.minimized
+        local ui = self.ui
+        if not ui or not ui.card or not ui.body then return end
+
+        if self.minimized then
+            ui.body.Visible = false
+            safeTween(ui.card, 0.2, { Size = UDim2.new(0, 356, 0, 42) })
+        else
+            safeTween(ui.card, 0.22, { Size = UDim2.new(0, 356, 0, 396) })
+            task.delay(0.1, function()
+                if not self.destroyed and not self.minimized and ui.body then
+                    ui.body.Visible = true
+                end
+            end)
+        end
     end
 
     function self.clearLockedTarget()
@@ -1337,854 +972,168 @@ function GhostWare.new()
         self.lockedPart = nil
     end
 
-    function self.isWhitelisted(plr: Player?): boolean
-        if not plr then return false end
-        return self.whitelist[plr.UserId] == true
+    function self.applySliderVisual(sliderRow, value, minVal, maxVal, suffix)
+        if not sliderRow then return end
+        local ratio = math.clamp((value - minVal) / (maxVal - minVal), 0, 1)
+        sliderRow.valueLabel.Text = tostring(value) .. (suffix or "")
+        sliderRow.fill.Size = UDim2.new(ratio, 0, 1, 0)
+        sliderRow.knob.Position = UDim2.new(ratio, 0, 0.5, 0)
     end
 
-    function self.toggleWhitelist(plr: Player?)
-        if not plr then return end
-        if self.whitelist[plr.UserId] then
-            self.whitelist[plr.UserId] = nil
-            self.notify("WHITELIST", "Removed " .. (plr.DisplayName or plr.Name), VSC.textDim)
+    function self.syncFovVisuals()
+        local ui = self.ui
+        if not ui or not ui.fovCircle then return end
+        local diameter = math.max(0, self.fov * 2)
+        ui.fovCircle.Size = UDim2.new(0, diameter, 0, diameter)
+        ui.fovCircle.Visible = self.fovEnabled and self.fov > 0
+
+        if UserInputService then
+            local mousePos = UserInputService:GetMouseLocation()
+            ui.fovCircle.Position = UDim2.new(0, mousePos.X, 0, mousePos.Y)
         else
-            self.whitelist[plr.UserId] = true
-            if self.lockedPlayer == plr then
-                self.clearLockedTarget()
-            end
-            self.notify("WHITELIST", "Protected " .. (plr.DisplayName or plr.Name), VSC.accentOk)
-        end
-        self.refreshWhitelistUI()
-    end
-
-    function self.refreshWhitelistUI()
-        local ui = self.ui
-        if not ui or not ui.whitelistScroll or not Players then return end
-        for _, child in ipairs(ui.whitelistScroll:GetChildren()) do
-            if child:IsA("TextButton") or child:IsA("TextLabel") then
-                child:Destroy()
-            end
-        end
-
-        local localPlr = Players.LocalPlayer
-        local count = 0
-        for _, plr in ipairs(Players:GetPlayers()) do
-            if plr ~= localPlr then
-                count += 1
-                local isWl = self.isWhitelisted(plr)
-                local rowBtn = ui.lib:make("TextButton", {
-                    Size = UDim2.new(1, -8, 0, 22),
-                    BackgroundColor3 = isWl and VSC.rowHover or VSC.cardHeader,
-                    BorderSizePixel = 0,
-                    Text = (isWl and "[SAFE] " or "[AIM]  ") .. (plr.DisplayName or plr.Name),
-                    TextColor3 = isWl and VSC.accentOk or VSC.textMain,
-                    Font = Enum.Font.Code,
-                    TextSize = 11,
-                    TextXAlignment = Enum.TextXAlignment.Left,
-                    AutoButtonColor = false,
-                    ZIndex = 16,
-                    Parent = ui.whitelistScroll,
-                }) :: TextButton
-                ui.lib:corner(rowBtn, 3)
-                ui.lib:stroke(rowBtn, isWl and VSC.accentOk or VSC.border, 1, 0)
-                rowBtn.MouseButton1Click:Connect(function()
-                    self.toggleWhitelist(plr)
-                end)
-            end
-        end
-
-        if count == 0 then
-            ui.lib:make("TextLabel", {
-                Size = UDim2.new(1, -8, 0, 22),
-                BackgroundTransparency = 1,
-                Text = "No other players connected",
-                TextColor3 = VSC.textMuted,
-                Font = Enum.Font.Code,
-                TextSize = 11,
-                ZIndex = 16,
-                Parent = ui.whitelistScroll,
-            })
-            count = 1
-        end
-
-        ui.whitelistScroll.CanvasSize = UDim2.new(0, 0, 0, count * 26 + 8)
-    end
-
-    function self.applyFilter()
-        local ui = self.ui
-        if not ui or not ui.pages then return end
-        local page = ui.pages[self.activeTab]
-        if not page then return end
-        local q = string.lower(self.filterText or "")
-
-        for _, inst in ipairs(page:GetDescendants()) do
-            if inst:IsA("TextButton") or inst:IsA("Frame") then
-                if inst.Parent and inst.Parent.Name ~= "ScrollingFrame" and inst ~= page then
-                    local lbl = inst:FindFirstChildOfClass("TextLabel")
-                    if lbl and lbl.Text and lbl.Text ~= "" then
-                        if q == "" then
-                            inst.Visible = true
-                        else
-                            inst.Visible = string.find(string.lower(lbl.Text), q, 1, true) ~= nil
-                        end
-                    end
-                end
-            end
+            ui.fovCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
         end
     end
 
-    function self.selectSubTab(idx: number)
-        self.activeSubTab = idx
-        local ui = self.ui
-        if not ui or not ui.subTabButtons then return end
-        for i, item in ipairs(ui.subTabButtons) do
-            local active = (i == idx)
-            safeTween(item.button, 0.12, {
-                BackgroundColor3 = active and VSC.editorBg or VSC.rowBg,
-                TextColor3 = active and VSC.textMain or VSC.textDim,
-            })
-            if item.stroke then
-                safeTween(item.stroke, 0.12, {
-                    Color = active and VSC.accentPrimary or VSC.border,
-                })
-            end
-        end
-    end
-
-    function self.selectTab(tabName: string)
-        self.activeTab = tabName
-        local ui = self.ui
-        if not ui then return end
-
-        for id, page in pairs(ui.pages) do
-            page.Visible = (id == tabName)
-        end
-
-        for id, nav in pairs(ui.navButtons) do
-            local active = (id == tabName)
-            safeTween(nav.button, 0.12, {
-                BackgroundColor3 = active and VSC.rowHover or VSC.sideBar,
-                BackgroundTransparency = active and 0 or 1,
-            })
-            safeTween(nav.accent, 0.12, {
-                BackgroundTransparency = active and 0 or 1,
-            })
-            nav.label.TextColor3 = active and VSC.textMain or VSC.textDim
-        end
-
-        local subMap = {
-            Combat = { "Aim & Snapline", "Checks", "Whitelist" },
-            Visuals = { "Box & ESP", "Colors", "Lighting" },
-            Vehicle = { "Car Fly", "Boost", "Controls" },
-            SBX = { "Walls", "Loot & Mods", "Respawn" },
-            Config = { "Keybinds", "Whitelist", "Reset" },
-        }
-        local labels = subMap[tabName] or { "General", "Options", "Extras" }
-        for i, item in ipairs(ui.subTabButtons) do
-            item.button.Text = labels[i] or ("Tab " .. tostring(i))
-        end
-        self.selectSubTab(1)
-
-        if tabName == "Combat" then
-            self.refreshWhitelistUI()
-        end
-        self.applyFilter()
-    end
-
-    function self.setSnaplineColor(col: Color3)
-        self.snaplineColor = col
-        if self.ui and self.ui.fovSnapline then
-            self.ui.fovSnapline.BackgroundColor3 = col
-        end
-        if self.ui and self.ui.fovTargetDot then
-            self.ui.fovTargetDot.BackgroundColor3 = col
-        end
-    end
-
-    function self.setBoxColor(col: Color3)
-        self.boxColor = col
-        self.lastEspRefresh = 0
-    end
-
-    function self.setCornerColor(col: Color3)
-        self.cornerColor = col
-        self.lastEspRefresh = 0
-    end
-
-    function self.setTracerColor(col: Color3)
-        self.tracerColor = col
-        self.lastEspRefresh = 0
-    end
-
-    function self.setNameColor(col: Color3)
-        self.nameColor = col
-        self.lastEspRefresh = 0
-    end
-
-    function self.setChamsColor(col: Color3)
-        self.chamsColor = col
-        self.lastEspRefresh = 0
-    end
-
-    function self.applySlider(row: any, val: number, minV: number, maxV: number, suffix: string)
-        if not row then return end
-        local ratio = math.clamp((val - minV) / math.max(1e-6, (maxV - minV)), 0, 1)
-        row.valueLabel.Text = tostring(val) .. suffix
-        row.fill.Size = UDim2.new(ratio, 0, 1, 0)
-        row.knob.Position = UDim2.new(ratio, 0, 0.5, 0)
-    end
-
-    function self.setFov(val: number)
-        local clamped = math.clamp(math.floor(val + 0.5), CONFIG.MIN_FOV, CONFIG.MAX_FOV)
+    function self.setFov(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_FOV, CONFIG.MAX_FOV)
         self.fov = clamped
         if self.ui then
-            self.applySlider(self.ui.fovSlider, clamped, CONFIG.MIN_FOV, CONFIG.MAX_FOV, "")
+            self.applySliderVisual(self.ui.fovSlider, clamped, CONFIG.MIN_FOV, CONFIG.MAX_FOV, "")
         end
+        self.syncFovVisuals()
     end
 
-    function self.setSnaplineSize(val: number)
-        local clamped = math.clamp(math.floor(val + 0.5), CONFIG.MIN_SNAPLINE_THICKNESS, CONFIG.MAX_SNAPLINE_THICKNESS)
-        self.snaplineThickness = clamped
-        if self.ui then
-            self.applySlider(self.ui.snapSizeSlider, clamped, CONFIG.MIN_SNAPLINE_THICKNESS, CONFIG.MAX_SNAPLINE_THICKNESS, "px")
-            if self.ui.fovSnapline then
-                self.ui.fovSnapline.Size = UDim2.new(self.ui.fovSnapline.Size.X.Scale, self.ui.fovSnapline.Size.X.Offset, 0, clamped)
-            end
-        end
-    end
-
-    function self.setSmooth(val: number)
-        local clamped = math.clamp(math.floor(val + 0.5), CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH)
+    function self.setSmooth(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH)
         self.smooth = clamped
         if self.ui then
-            self.applySlider(self.ui.smoothSlider, clamped, CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH, "")
+            self.applySliderVisual(self.ui.smoothSlider, clamped, CONFIG.MIN_SMOOTH, CONFIG.MAX_SMOOTH, "")
         end
     end
 
-    function self.setEspDistance(val: number)
-        local clamped = math.clamp(math.floor(val + 0.5), CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE)
+    function self.setEspDistance(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE)
         self.espDistance = clamped
         if self.ui then
-            self.applySlider(self.ui.espDistSlider, clamped, CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE, "m")
+            self.applySliderVisual(self.ui.espDistSlider, clamped, CONFIG.MIN_ESP_DISTANCE, CONFIG.MAX_ESP_DISTANCE, " st")
         end
         self.lastEspRefresh = 0
     end
 
-    function self.setBoxThickness(val: number)
-        local clamped = math.clamp(math.floor(val + 0.5), CONFIG.MIN_BOX_THICKNESS, CONFIG.MAX_BOX_THICKNESS)
-        self.boxThickness = clamped
-        if self.ui then
-            self.applySlider(self.ui.boxThickSlider, clamped, CONFIG.MIN_BOX_THICKNESS, CONFIG.MAX_BOX_THICKNESS, "px")
-        end
-        self.lastEspRefresh = 0
-    end
-
-    function self.setCarFlySpeed(val: number)
-        local clamped = math.clamp(math.floor(val + 0.5), CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED)
+    function self.setCarFlySpeed(value)
+        local clamped = math.clamp(math.floor(value + 0.5), CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED)
         self.carFlySpeed = clamped
         if self.ui then
-            self.applySlider(self.ui.carFlySpeedSlider, clamped, CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED, "")
+            self.applySliderVisual(self.ui.carFlySpeedSlider, clamped, CONFIG.MIN_CAR_FLY_SPEED, CONFIG.MAX_CAR_FLY_SPEED, "")
         end
     end
 
-    function self.setFullbright(enabled: boolean)
-        self.fullbright = enabled and true or false
+    function self.setSwitchVisual(sw, enabled)
+        if not sw then return end
+        safeTween(sw.pill, 0.14, { BackgroundColor3 = enabled and T.accent or T.keybg })
+        safeTween(sw.pillStroke, 0.14, { Color = enabled and T.accent or T.border })
+        safeTween(sw.knob, 0.14, {
+            Position = enabled and UDim2.new(1, -15, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+        })
+    end
+
+    function self.setCarFlyEnabled(enabled)
+        self.carFlyEnabled = enabled and true or false
+        if not self.carFlyEnabled then
+            self.carFlyHeld = false
+        end
         if self.ui then
-            self.ui.lib:setCheckbox(self.ui.fullbrightCheck, self.fullbright)
-        end
-        if not Lighting then return end
-        pcall(function()
-            if self.fullbright then
-                if not self.savedLighting then
-                    self.savedLighting = {
-                        Brightness = Lighting.Brightness,
-                        ClockTime = Lighting.ClockTime,
-                        GlobalShadows = Lighting.GlobalShadows,
-                        Ambient = Lighting.Ambient,
-                        OutdoorAmbient = Lighting.OutdoorAmbient,
-                    }
-                end
-                Lighting.Brightness = 2.5
-                Lighting.ClockTime = 14
-                Lighting.GlobalShadows = false
-                Lighting.Ambient = Color3.fromRGB(205, 205, 205)
-                Lighting.OutdoorAmbient = Color3.fromRGB(205, 205, 205)
-            elseif self.savedLighting then
-                Lighting.Brightness = self.savedLighting.Brightness
-                Lighting.ClockTime = self.savedLighting.ClockTime
-                Lighting.GlobalShadows = self.savedLighting.GlobalShadows
-                Lighting.Ambient = self.savedLighting.Ambient
-                Lighting.OutdoorAmbient = self.savedLighting.OutdoorAmbient
-            end
-        end)
-    end
-
-    function self.isEnemy(plr: Player?)
-        local localPlr = Players and Players.LocalPlayer
-        if not plr or plr == localPlr then return false, nil, nil end
-        if self.isWhitelisted(plr) then return false, nil, nil end
-
-        if self.teamCheck and localPlr and localPlr.Team and plr.Team then
-            if plr.Team == localPlr.Team then
-                return false, nil, nil
-            end
-        end
-
-        local char = plr.Character
-        if not char or not char.Parent then return false, nil, nil end
-
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if not hum or hum.Health <= 0 then return false, nil, nil end
-
-        local aimPart = char:FindFirstChild("Head") or char:FindFirstChild("HumanoidRootPart")
-        if not aimPart or not aimPart:IsA("BasePart") then return false, nil, nil end
-
-        return true, aimPart, char
-    end
-
-    function self.hasLineOfSight(camera: Camera, targetPart: BasePart, enemyChar: Model): boolean
-        if not self.wallCheck then return true end
-        if not workspace then return false end
-
-        local origin = camera.CFrame.Position
-        local direction = targetPart.Position - origin
-        if direction.Magnitude <= 0.001 then return true end
-
-        local ignoreList: { Instance } = {}
-        if Players and Players.LocalPlayer and Players.LocalPlayer.Character then
-            table.insert(ignoreList, Players.LocalPlayer.Character)
-        end
-        table.insert(ignoreList, enemyChar)
-        if self.ui and self.ui.overlayFolder then
-            table.insert(ignoreList, self.ui.overlayFolder)
-        end
-
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = ignoreList
-        params.IgnoreWater = true
-
-        local ok, result = pcall(function()
-            return workspace:Raycast(origin, direction, params)
-        end)
-        if not ok then return true end
-        return result == nil
-    end
-
-    function self.isTargetInFov(plr: Player?, part: BasePart?, camera: Camera, origin2D: Vector2): boolean
-        if not plr or not part or not part.Parent then return false end
-        local okEnemy, currentPart, enemyChar = self.isEnemy(plr)
-        if not okEnemy or not currentPart or not enemyChar or enemyChar ~= part.Parent then
-            return false
-        end
-
-        local screenPos, onScreen = camera:WorldToViewportPoint(part.Position)
-        if not onScreen or screenPos.Z <= 0 then return false end
-
-        if self.fovEnabled then
-            local dist2D = (Vector2.new(screenPos.X, screenPos.Y) - origin2D).Magnitude
-            if dist2D > self.fov then
-                return false
-            end
-        end
-
-        return self.hasLineOfSight(camera, part, enemyChar)
-    end
-
-    function self.findBestTargetInFov(camera: Camera, origin2D: Vector2)
-        if not Players then return nil, nil end
-        local bestPlr, bestPart = nil, nil
-        local bestDist = math.huge
-        local maxR = self.fovEnabled and self.fov or math.huge
-
-        for _, plr in ipairs(Players:GetPlayers()) do
-            local okEnemy, part, enemyChar = self.isEnemy(plr)
-            if okEnemy and part and enemyChar then
-                local screenPos, onScreen = camera:WorldToViewportPoint(part.Position)
-                if onScreen and screenPos.Z > 0 then
-                    local d2 = (Vector2.new(screenPos.X, screenPos.Y) - origin2D).Magnitude
-                    if d2 <= maxR and d2 < bestDist and self.hasLineOfSight(camera, part, enemyChar) then
-                        bestDist = d2
-                        bestPlr = plr
-                        bestPart = part
-                    end
-                end
-            end
-        end
-        return bestPlr, bestPart
-    end
-
-    function self.updateFovAndSnapline()
-        local ui = self.ui
-        if not ui then return end
-        local camera = workspace and workspace.CurrentCamera
-        local mousePos = UserInputService and UserInputService:GetMouseLocation()
-            or (camera and Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5) or Vector2.new(0, 0))
-
-        if ui.fovCircle then
-            local diam = math.max(0, self.fov * 2)
-            ui.fovCircle.Size = UDim2.new(0, diam, 0, diam)
-            ui.fovCircle.Position = UDim2.new(0, mousePos.X, 0, mousePos.Y)
-            ui.fovCircle.Visible = self.fovEnabled and self.fov > 0
-        end
-
-        local activePlr, activePart = self.lockedPlayer, self.lockedPart
-        if camera and not self.isTargetInFov(activePlr, activePart, camera, mousePos) then
-            activePlr, activePart = self.findBestTargetInFov(camera, mousePos)
-        end
-
-        if self.snaplineEnabled and camera and activePart and activePart.Parent then
-            local sp, onScreen = camera:WorldToViewportPoint(activePart.Position)
-            if onScreen and sp.Z > 0 then
-                local target2D = Vector2.new(sp.X, sp.Y)
-                local delta = target2D - mousePos
-                local len = delta.Magnitude
-                if len > 2 and ui.fovSnapline then
-                    local angleDeg = math.deg(math.atan2(delta.Y, delta.X))
-                    ui.fovSnapline.Position = UDim2.new(0, mousePos.X, 0, mousePos.Y)
-                    ui.fovSnapline.Size = UDim2.new(0, len, 0, self.snaplineThickness)
-                    ui.fovSnapline.Rotation = angleDeg
-                    ui.fovSnapline.BackgroundColor3 = self.snaplineColor
-                    ui.fovSnapline.Visible = true
-                elseif ui.fovSnapline then
-                    ui.fovSnapline.Visible = false
-                end
-
-                if ui.fovTargetDot then
-                    ui.fovTargetDot.Position = UDim2.new(0, target2D.X, 0, target2D.Y)
-                    ui.fovTargetDot.BackgroundColor3 = self.snaplineColor
-                    ui.fovTargetDot.Visible = true
-                end
-                return
-            end
-        end
-
-        if ui.fovSnapline then ui.fovSnapline.Visible = false end
-        if ui.fovTargetDot then ui.fovTargetDot.Visible = false end
-    end
-
-    function self.stepAimbot()
-        if not self.aimActive or self.listeningFor or self.activeSlider then
-            self.clearLockedTarget()
-            return
-        end
-        local camera = workspace and workspace.CurrentCamera
-        if not camera then return end
-        local mousePos = UserInputService and UserInputService:GetMouseLocation()
-            or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
-
-        if not self.isTargetInFov(self.lockedPlayer, self.lockedPart, camera, mousePos) then
-            self.clearLockedTarget()
-            local nextPlr, nextPart = self.findBestTargetInFov(camera, mousePos)
-            self.lockedPlayer = nextPlr
-            self.lockedPart = nextPart
-        end
-
-        local targetPart = self.lockedPart
-        if not targetPart then return end
-
-        local desired = CFrame.lookAt(camera.CFrame.Position, targetPart.Position)
-        if self.smooth <= 0 then
-            camera.CFrame = desired
-        else
-            local alpha = math.clamp(1 / (1 + (self.smooth * 0.55)), 0.04, 0.95)
-            camera.CFrame = camera.CFrame:Lerp(desired, alpha)
+            self.setSwitchVisual(self.ui.carFlySwitch, self.carFlyEnabled)
         end
     end
 
-    -- ================= ESP VISUALS (BOX, CORNER BOX, TRACER, NAME, DIST, HP, CHAMS) =================
-    function self.removePlayerEsp(plr: Player)
-        local entry = self.espVisuals[plr]
-        if entry then
-            pcall(function()
-                if entry.rootFrame then entry.rootFrame:Destroy() end
-                if entry.chams then entry.chams:Destroy() end
-                if entry.billboard then entry.billboard:Destroy() end
-            end)
-            self.espVisuals[plr] = nil
+    function self.setFovEnabled(enabled)
+        self.fovEnabled = enabled and true or false
+        if self.ui then
+            self.setSwitchVisual(self.ui.fovSwitch, self.fovEnabled)
+        end
+        self.syncFovVisuals()
+    end
+
+    function self.setWallCheckEnabled(enabled)
+        self.wallCheck = enabled and true or false
+        if self.ui then
+            self.setSwitchVisual(self.ui.wallSwitch, self.wallCheck)
         end
     end
 
-    function self.clearAllEsp()
-        for plr in pairs(self.espVisuals) do
-            self.removePlayerEsp(plr)
-        end
-    end
-
-    function self.ensurePlayerEsp(plr: Player, char: Model, headOrRoot: BasePart)
-        local entry = self.espVisuals[plr]
-        if entry and entry.character ~= char then
-            self.removePlayerEsp(plr)
-            entry = nil
-        end
-        if entry then return entry end
-
-        local lib = self.ui and self.ui.lib
-        local folder = self.ui and self.ui.overlayFolder
-        if not lib or not folder then return nil end
-
-        local rootFrame = lib:make("Frame", {
-            Name = "EspBoxRoot_" .. plr.Name,
-            BackgroundTransparency = 1,
-            Visible = false,
-            ZIndex = 4,
-            Parent = folder,
-        }) :: Frame
-
-        -- 2D Box borders
-        local topBar = lib:make("Frame", { Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0, ZIndex = 4, Parent = rootFrame }) :: Frame
-        local botBar = lib:make("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, 0), AnchorPoint = Vector2.new(0, 1), BorderSizePixel = 0, ZIndex = 4, Parent = rootFrame }) :: Frame
-        local leftBar = lib:make("Frame", { Size = UDim2.new(0, 1, 1, 0), BorderSizePixel = 0, ZIndex = 4, Parent = rootFrame }) :: Frame
-        local rightBar = lib:make("Frame", { Size = UDim2.new(0, 1, 1, 0), Position = UDim2.new(1, 0, 0, 0), AnchorPoint = Vector2.new(1, 0), BorderSizePixel = 0, ZIndex = 4, Parent = rootFrame }) :: Frame
-
-        -- Corner box segments (8 piezas)
-        local corners: { Frame } = {}
-        for _ = 1, 8 do
-            local seg = lib:make("Frame", {
-                BorderSizePixel = 0,
-                Visible = false,
-                ZIndex = 5,
-                Parent = rootFrame,
-            }) :: Frame
-            table.insert(corners, seg)
-        end
-
-        -- Health bar vertical a la izquierda
-        local hpBg = lib:make("Frame", {
-            Size = UDim2.new(0, 4, 1, 0),
-            Position = UDim2.new(0, -7, 0, 0),
-            BackgroundColor3 = VSC.black,
-            BackgroundTransparency = 0.35,
-            BorderSizePixel = 0,
-            Visible = false,
-            ZIndex = 4,
-            Parent = rootFrame,
-        }) :: Frame
-        local hpFill = lib:make("Frame", {
-            Size = UDim2.new(1, 0, 1, 0),
-            Position = UDim2.new(0, 0, 1, 0),
-            AnchorPoint = Vector2.new(0, 1),
-            BackgroundColor3 = VSC.accentOk,
-            BorderSizePixel = 0,
-            ZIndex = 5,
-            Parent = hpBg,
-        }) :: Frame
-
-        -- Tracer line desde abajo al centro de la caja
-        local tracer = lib:make("Frame", {
-            Name = "EspTracer_" .. plr.Name,
-            Size = UDim2.new(0, 0, 0, 1.5),
-            AnchorPoint = Vector2.new(0, 0.5),
-            BorderSizePixel = 0,
-            Visible = false,
-            ZIndex = 3,
-            Parent = folder,
-        }) :: Frame
-
-        -- Billboard para Nombre y Distancia
-        local billboard = lib:make("BillboardGui", {
-            Name = "EspTag_" .. plr.Name,
-            Adornee = headOrRoot,
-            Size = UDim2.new(0, 160, 0, 22),
-            StudsOffset = Vector3.new(0, 2.8, 0),
-            AlwaysOnTop = true,
-            Parent = folder,
-        }) :: BillboardGui
-
-        local tagLabel = lib:make("TextLabel", {
-            Size = UDim2.new(1, 0, 1, 0),
-            BackgroundTransparency = 1,
-            Text = plr.DisplayName or plr.Name,
-            TextColor3 = self.nameColor,
-            TextStrokeTransparency = 0.2,
-            TextStrokeColor3 = VSC.black,
-            Font = Enum.Font.Code,
-            TextSize = 11,
-            Parent = billboard,
-        }) :: TextLabel
-
-        -- Chams Highlight
-        local chams = lib:make("Highlight", {
-            Name = "EspChams_" .. plr.Name,
-            Adornee = char,
-            FillColor = self.chamsColor,
-            OutlineColor = VSC.white,
-            FillTransparency = 0.5,
-            OutlineTransparency = 0.1,
-            DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
-            Enabled = false,
-            Parent = folder,
-        }) :: Highlight
-
-        entry = {
-            character = char,
-            rootFrame = rootFrame,
-            topBar = topBar,
-            botBar = botBar,
-            leftBar = leftBar,
-            rightBar = rightBar,
-            corners = corners,
-            hpBg = hpBg,
-            hpFill = hpFill,
-            tracer = tracer,
-            billboard = billboard,
-            tagLabel = tagLabel,
-            chams = chams,
-        }
-        self.espVisuals[plr] = entry
-        return entry
-    end
-
-    function self.refreshEsp()
-        if not self.espEnabled or not Players then
-            self.clearAllEsp()
-            return
-        end
-        local camera = workspace and workspace.CurrentCamera
-        if not camera then return end
-
-        local activeSet: { [Player]: boolean } = {}
-        local originPos = camera.CFrame.Position
-        local vp = camera.ViewportSize
-
-        for _, plr in ipairs(Players:GetPlayers()) do
-            activeSet[plr] = true
-            local okEnemy, aimPart, char = self.isEnemy(plr)
-            local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-            local head = char and char:FindFirstChild("Head") :: BasePart?
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-
-            local inRange = false
-            if okEnemy and char and hrp then
-                inRange = ((hrp.Position - originPos).Magnitude <= self.espDistance)
-            end
-
-            if inRange and char and hrp then
-                local entry = self.ensurePlayerEsp(plr, char, head or aimPart or hrp)
-                if entry then
-                    local rootScreen, onScreen = camera:WorldToViewportPoint(hrp.Position)
-                    local topWorld = hrp.Position + Vector3.new(0, 3.1, 0)
-                    local botWorld = hrp.Position - Vector3.new(0, 3.2, 0)
-                    local topScreen = camera:WorldToViewportPoint(topWorld)
-                    local botScreen = camera:WorldToViewportPoint(botWorld)
-
-                    if onScreen and rootScreen.Z > 0 then
-                        local boxH = math.max(18, math.abs(botScreen.Y - topScreen.Y))
-                        local boxW = math.max(12, boxH * 0.55)
-                        local cx = rootScreen.X
-                        local cy = (topScreen.Y + botScreen.Y) * 0.5
-                        local bx = cx - boxW * 0.5
-                        local by = cy - boxH * 0.5
-
-                        entry.rootFrame.Position = UDim2.new(0, bx, 0, by)
-                        entry.rootFrame.Size = UDim2.new(0, boxW, 0, boxH)
-                        entry.rootFrame.Visible = true
-
-                        local showFullBox = self.boxEnabled and not self.cornerBoxEnabled
-                        entry.topBar.Visible = showFullBox
-                        entry.botBar.Visible = showFullBox
-                        entry.leftBar.Visible = showFullBox
-                        entry.rightBar.Visible = showFullBox
-
-                        if showFullBox then
-                            local tPx = self.boxThickness
-                            entry.topBar.Size = UDim2.new(1, 0, 0, tPx)
-                            entry.botBar.Size = UDim2.new(1, 0, 0, tPx)
-                            entry.leftBar.Size = UDim2.new(0, tPx, 1, 0)
-                            entry.rightBar.Size = UDim2.new(0, tPx, 1, 0)
-                            entry.topBar.BackgroundColor3 = self.boxColor
-                            entry.botBar.BackgroundColor3 = self.boxColor
-                            entry.leftBar.BackgroundColor3 = self.boxColor
-                            entry.rightBar.BackgroundColor3 = self.boxColor
-                        end
-
-                        local showCorner = self.cornerBoxEnabled
-                        local segLen = math.clamp(math.min(boxW, boxH) * 0.26, 4, 14)
-                        local cThick = self.boxThickness
-                        local segs: { Frame } = entry.corners
-                        for i = 1, #segs do
-                            segs[i].Visible = showCorner
-                            segs[i].BackgroundColor3 = self.cornerColor
-                        end
-                        if showCorner and #segs >= 8 then
-                            -- Top-Left H & V
-                            segs[1].Position = UDim2.new(0, 0, 0, 0)
-                            segs[1].Size = UDim2.new(0, segLen, 0, cThick)
-                            segs[2].Position = UDim2.new(0, 0, 0, 0)
-                            segs[2].Size = UDim2.new(0, cThick, 0, segLen)
-                            -- Top-Right H & V
-                            segs[3].Position = UDim2.new(1, -segLen, 0, 0)
-                            segs[3].Size = UDim2.new(0, segLen, 0, cThick)
-                            segs[4].Position = UDim2.new(1, -cThick, 0, 0)
-                            segs[4].Size = UDim2.new(0, cThick, 0, segLen)
-                            -- Bot-Left H & V
-                            segs[5].Position = UDim2.new(0, 0, 1, -cThick)
-                            segs[5].Size = UDim2.new(0, segLen, 0, cThick)
-                            segs[6].Position = UDim2.new(0, 0, 1, -segLen)
-                            segs[6].Size = UDim2.new(0, cThick, 0, segLen)
-                            -- Bot-Right H & V
-                            segs[7].Position = UDim2.new(1, -segLen, 1, -cThick)
-                            segs[7].Size = UDim2.new(0, segLen, 0, cThick)
-                            segs[8].Position = UDim2.new(1, -cThick, 1, -segLen)
-                            segs[8].Size = UDim2.new(0, cThick, 0, segLen)
-                        end
-
-                        if self.healthEspEnabled and hum and hum.MaxHealth > 0 then
-                            local ratio = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
-                            entry.hpBg.Visible = true
-                            entry.hpFill.Size = UDim2.new(1, 0, ratio, 0)
-                            entry.hpFill.BackgroundColor3 = ratio > 0.5 and VSC.accentOk or (ratio > 0.25 and Color3.fromRGB(245, 158, 11) or VSC.accentDanger)
-                        else
-                            entry.hpBg.Visible = false
-                        end
-
-                        if self.tracerEnabled then
-                            local start2D = Vector2.new(vp.X * 0.5, vp.Y - 8)
-                            local end2D = Vector2.new(cx, by + boxH)
-                            local diff = end2D - start2D
-                            entry.tracer.Position = UDim2.new(0, start2D.X, 0, start2D.Y)
-                            entry.tracer.Size = UDim2.new(0, diff.Magnitude, 0, math.max(1, self.boxThickness))
-                            entry.tracer.Rotation = math.deg(math.atan2(diff.Y, diff.X))
-                            entry.tracer.BackgroundColor3 = self.tracerColor
-                            entry.tracer.Visible = true
-                        else
-                            entry.tracer.Visible = false
-                        end
-
-                        if self.nameEspEnabled or self.distEspEnabled then
-                            entry.billboard.Enabled = true
-                            local partsStr = {}
-                            if self.nameEspEnabled then
-                                table.insert(partsStr, plr.DisplayName or plr.Name)
-                            end
-                            if self.distEspEnabled then
-                                local dStuds = math.floor((hrp.Position - originPos).Magnitude + 0.5)
-                                table.insert(partsStr, "[" .. tostring(dStuds) .. "m]")
-                            end
-                            entry.tagLabel.Text = table.concat(partsStr, " ")
-                            entry.tagLabel.TextColor3 = self.nameColor
-                        else
-                            entry.billboard.Enabled = false
-                        end
-                    else
-                        entry.rootFrame.Visible = false
-                        entry.tracer.Visible = false
-                        entry.billboard.Enabled = false
-                    end
-
-                    if entry.chams then
-                        entry.chams.Enabled = self.chamsEspEnabled
-                        entry.chams.FillColor = self.chamsColor
-                    end
-                end
-            else
-                self.removePlayerEsp(plr)
-            end
-        end
-
-        for cachedPlr in pairs(self.espVisuals) do
-            if not activeSet[cachedPlr] then
-                self.removePlayerEsp(cachedPlr)
-            end
-        end
-    end
-
-    -- ================= VEHICLE & SBX =================
     function self.getVehicleRoot()
-        local localPlr = Players and Players.LocalPlayer
-        local char = localPlr and localPlr.Character
-        if not char then return nil, nil end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        local seat = hum and hum.SeatPart
-        if seat and seat:IsA("BasePart") then
-            local model = seat:FindFirstAncestorOfClass("Model")
-            local root = (model and model.PrimaryPart) or seat
+        local localPlayer = Players and Players.LocalPlayer
+        local character = localPlayer and localPlayer.Character
+        if not character then return nil, nil end
+
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        local seatPart = humanoid and humanoid.SeatPart
+        if seatPart and seatPart:IsA("BasePart") then
+            local model = seatPart:FindFirstAncestorOfClass("Model")
+            local root = (model and model.PrimaryPart) or seatPart
             return root, model
         end
         return nil, nil
     end
 
-    function self.stepVehicle(dt: number)
-        local root, model = self.getVehicleRoot()
-        if not root then return end
+    function self.stepCarFly(dt)
+        if not self.carFlyEnabled or not self.carFlyHeld or self.listeningFor or self.activeSlider then return end
+        local camera = workspace and workspace.CurrentCamera
+        if not camera or not UserInputService then return end
 
-        if self.carFlyEnabled and self.carFlyHeld and not self.listeningFor and not self.activeSlider and UserInputService then
-            local fwd, right, up = 0, 0, 0
-            if UserInputService:IsKeyDown(Enum.KeyCode.W) then fwd += 1 end
-            if UserInputService:IsKeyDown(Enum.KeyCode.S) then fwd -= 1 end
-            if UserInputService:IsKeyDown(Enum.KeyCode.D) then right += 1 end
-            if UserInputService:IsKeyDown(Enum.KeyCode.A) then right -= 1 end
-            if UserInputService:IsKeyDown(Enum.KeyCode.E) then up += 1 end
-            if UserInputService:IsKeyDown(Enum.KeyCode.Q) then up -= 1 end
+        local rootPart, vehicleModel = self.getVehicleRoot()
+        if not rootPart then return end
 
-            local cam = workspace and workspace.CurrentCamera
-            local look = cam and cam.CFrame.LookVector or root.CFrame.LookVector
-            local flatLook = Vector3.new(look.X, 0, look.Z)
-            flatLook = (flatLook.Magnitude > 0.001) and flatLook.Unit or Vector3.new(0, 0, -1)
+        local moveForward = 0
+        local moveRight = 0
+        local moveUp = 0
 
-            local cRight = cam and cam.CFrame.RightVector or root.CFrame.RightVector
-            local flatRight = Vector3.new(cRight.X, 0, cRight.Z)
-            flatRight = (flatRight.Magnitude > 0.001) and flatRight.Unit or Vector3.new(1, 0, 0)
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveForward += 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveForward -= 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveRight += 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveRight -= 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.E) then moveUp += 1 end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Q) then moveUp -= 1 end
 
-            local dir = (flatLook * fwd) + (flatRight * right)
-            dir = (dir.Magnitude > 0.001) and dir.Unit or Vector3.zero
+        local camLook = camera.CFrame.LookVector
+        local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
+        flatLook = flatLook.Magnitude > 0.001 and flatLook.Unit or Vector3.new(0, 0, -1)
 
-            local spd = self.carFlySpeed * 4.5
-            local targetVel = Vector3.new(dir.X * spd, up * spd, dir.Z * spd)
-            local curVel = root.AssemblyLinearVelocity
-            local alpha = math.clamp((dt or 0.016) * 14, 0.15, 0.9)
-            local nextVel = curVel:Lerp(targetVel, alpha)
+        local camRight = camera.CFrame.RightVector
+        local flatRight = Vector3.new(camRight.X, 0, camRight.Z)
+        flatRight = flatRight.Magnitude > 0.001 and flatRight.Unit or Vector3.new(1, 0, 0)
 
-            root.AssemblyLinearVelocity = nextVel
-            if model and model.PrimaryPart and model.PrimaryPart ~= root then
-                model.PrimaryPart.AssemblyLinearVelocity = nextVel
-            end
-        elseif self.vehBoostEnabled then
-            local v = root.AssemblyLinearVelocity
-            local horiz = Vector3.new(v.X, 0, v.Z)
-            if horiz.Magnitude > 4 then
-                local boosted = horiz.Unit * math.min(horiz.Magnitude * 1.03, 185)
-                root.AssemblyLinearVelocity = Vector3.new(boosted.X, v.Y, boosted.Z)
-            end
+        local horizDir = (flatLook * moveForward) + (flatRight * moveRight)
+        horizDir = horizDir.Magnitude > 0.001 and horizDir.Unit or Vector3.zero
+
+        local speedStudsPerSec = self.carFlySpeed * 4.5
+        local targetVx = horizDir.X * speedStudsPerSec
+        local targetVz = horizDir.Z * speedStudsPerSec
+        local gravityComp = (workspace and workspace.Gravity or 196.2) * math.clamp(dt or 0.016, 0.001, 0.05) * 0.35
+        local targetVy = (moveUp * speedStudsPerSec * 0.85) + gravityComp
+
+        local currentVel = rootPart.AssemblyLinearVelocity
+        local blend = math.clamp((dt or 0.016) * 14, 0.1, 0.85)
+        local nextVel = Vector3.new(
+            currentVel.X + (targetVx - currentVel.X) * blend,
+            currentVel.Y + (targetVy - currentVel.Y) * blend,
+            currentVel.Z + (targetVz - currentVel.Z) * blend
+        )
+
+        rootPart.AssemblyLinearVelocity = nextVel
+        if vehicleModel and vehicleModel.PrimaryPart and vehicleModel.PrimaryPart ~= rootPart then
+            vehicleModel.PrimaryPart.AssemblyLinearVelocity = nextVel
         end
     end
 
-    function self.hasFloorName(inst: Instance?): boolean
-        if not inst or not inst.Name then return false end
-        local low = string.lower(inst.Name)
-        for _, pat in ipairs(FLOOR_NAME_PATTERNS) do
-            if string.find(low, pat, 1, true) then
-                return true
-            end
-        end
-        return false
-    end
-
-    function self.isFloorLike(part: BasePart?): boolean
-        if not part or not part:IsA("BasePart") then return true end
-        if self.hasFloorName(part) then return true end
-        local sz = part.Size
-        local maxH = math.max(sz.X, sz.Z)
-        if sz.Y < 2.5 and maxH > (sz.Y * 2.2) then
-            return true
-        end
-        local hrp = Players and Players.LocalPlayer and Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-        if hrp then
-            local feetY = hrp.Position.Y - (hrp.Size.Y * 0.5) - 2.4
-            local topY = part.Position.Y + (sz.Y * 0.5)
-            if topY <= (feetY + 0.75) and maxH > 6 then
-                return true
-            end
-        end
-        return false
-    end
-
-    function self.isProtected(inst: Instance?): boolean
+    function self.isProtectedFromDelete(inst)
         if not inst then return true end
-        if inst == workspace or inst == (workspace and workspace.CurrentCamera) or inst:IsA("Terrain") then
+        if inst == workspace or inst == workspace.CurrentCamera or inst:IsA("Terrain") then
             return true
         end
-        if self.ui and self.ui.overlayFolder and (inst == self.ui.overlayFolder or inst:IsDescendantOf(self.ui.overlayFolder)) then
+        if self.ui and self.ui.espFolder and (inst == self.ui.espFolder or inst:IsDescendantOf(self.ui.espFolder)) then
             return true
         end
         if Players then
@@ -2197,71 +1146,83 @@ function GhostWare.new()
         return false
     end
 
-    function self.resolveWallTarget(hitPart: BasePart?, hitNormal: Vector3?)
-        if not hitPart or not hitPart:IsA("BasePart") or self.isProtected(hitPart) then
+    function self.resolveDeletableWallTarget(hitPart, hitNormal)
+        if not hitPart or not hitPart:IsA("BasePart") or self.isProtectedFromDelete(hitPart) then
             return nil
         end
-        if hitNormal and (hitNormal.Y > 0.22 or math.abs(hitNormal.Y) > 0.32) then
+        if hitNormal and math.abs(hitNormal.Y) > 0.55 then
             return nil
         end
-        if self.isFloorLike(hitPart) then
+        local sz = hitPart.Size
+        local maxHorizontal = math.max(sz.X, sz.Z)
+        if sz.Y < 1.25 and maxHorizontal > (sz.Y * 5) then
             return nil
         end
 
-        local target: Instance = hitPart
-        local model = hitPart:FindFirstAncestorOfClass("Model")
-        if model and model ~= workspace and not self.isProtected(model) then
-            if not self.hasFloorName(model) and not model:FindFirstChildOfClass("Humanoid") then
-                local total, safeCount = 0, 0
-                for _, desc in ipairs(model:GetDescendants()) do
+        local target = hitPart
+        local ancestorModel = hitPart:FindFirstAncestorOfClass("Model")
+        if ancestorModel and ancestorModel ~= workspace and not self.isProtectedFromDelete(ancestorModel) then
+            if not ancestorModel:FindFirstChildOfClass("Humanoid") then
+                local totalParts = 0
+                local verticalParts = 0
+                for _, desc in ipairs(ancestorModel:GetDescendants()) do
                     if desc:IsA("BasePart") then
-                        total += 1
-                        if not self.isFloorLike(desc) then
-                            safeCount += 1
+                        totalParts += 1
+                        local dSize = desc.Size
+                        local dMaxH = math.max(dSize.X, dSize.Z)
+                        if not (dSize.Y < 1.25 and dMaxH > (dSize.Y * 5)) then
+                            verticalParts += 1
                         end
                     end
                 end
-                if total > 0 and safeCount == total and total <= 8 then
-                    target = model
+                if totalParts > 0 and verticalParts == totalParts and totalParts <= 12 then
+                    target = ancestorModel
                 end
             end
         end
-        return self.isProtected(target) and nil or target
+
+        if self.isProtectedFromDelete(target) then
+            return nil
+        end
+        return target
     end
 
-    function self.setWallHighlight(target: Instance?)
-        self.hoveredWallTarget = target
+    function self.setHighlightedStructure(target)
+        self.hoveredStructureTarget = target
         local hl = self.ui and self.ui.selectHighlight
         if not hl then return end
         if target and target.Parent then
             hl.Adornee = target
             hl.Enabled = true
         else
-            self.hoveredWallTarget = nil
+            self.hoveredStructureTarget = nil
             hl.Adornee = nil
             hl.Enabled = false
         end
     end
 
-    function self.updateWallHighlight()
-        if not self.deleteWallHeld or self.listeningFor or self.activeSlider then
-            self.setWallHighlight(nil)
+    function self.updateStructureHighlight()
+        if not self.deleteStructHeld or self.listeningFor or self.activeSlider then
+            self.setHighlightedStructure(nil)
             return
         end
-        local cam = workspace and workspace.CurrentCamera
-        if not cam or not workspace then
-            self.setWallHighlight(nil)
-            return
-        end
-        local mPos = UserInputService and UserInputService:GetMouseLocation() or Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5)
-        local ray = cam:ViewportPointToRay(mPos.X, mPos.Y)
 
-        local ignoreList: { Instance } = {}
+        local camera = workspace and workspace.CurrentCamera
+        if not camera or not workspace then
+            self.setHighlightedStructure(nil)
+            return
+        end
+
+        local mousePos = UserInputService and UserInputService:GetMouseLocation()
+            or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
+
+        local unitRay = camera:ViewportPointToRay(mousePos.X, mousePos.Y)
+        local ignoreList = {}
         if Players and Players.LocalPlayer and Players.LocalPlayer.Character then
             table.insert(ignoreList, Players.LocalPlayer.Character)
         end
-        if self.ui and self.ui.overlayFolder then
-            table.insert(ignoreList, self.ui.overlayFolder)
+        if self.ui and self.ui.espFolder then
+            table.insert(ignoreList, self.ui.espFolder)
         end
 
         local params = RaycastParams.new()
@@ -2269,151 +1230,327 @@ function GhostWare.new()
         params.FilterDescendantsInstances = ignoreList
         params.IgnoreWater = true
 
-        local ok, res = pcall(function()
-            return workspace:Raycast(ray.Origin, ray.Direction * CONFIG.DELETE_RAY_RANGE, params)
+        local ok, result = pcall(function()
+            return workspace:Raycast(unitRay.Origin, unitRay.Direction * CONFIG.DELETE_RAY_RANGE, params)
         end)
-        if not ok or not res or not res.Instance then
-            self.setWallHighlight(nil)
+
+        if not ok or not result or not result.Instance then
+            self.setHighlightedStructure(nil)
             return
         end
-        self.setWallHighlight(self.resolveWallTarget(res.Instance, res.Normal))
+
+        self.setHighlightedStructure(self.resolveDeletableWallTarget(result.Instance, result.Normal))
     end
 
-    function self.confirmDeleteWall()
-        local target = self.hoveredWallTarget
-        self.setWallHighlight(nil)
-        if not target or not target.Parent or self.isProtected(target) then return end
-        if target:IsA("BasePart") and self.isFloorLike(target) then return end
-        local nameStr = target.Name
+    function self.confirmDeleteHighlightedStructure()
+        local target = self.hoveredStructureTarget
+        self.setHighlightedStructure(nil)
+        if not target or not target.Parent or self.isProtectedFromDelete(target) then
+            return
+        end
+        local targetName = target.Name
         if pcall(function() target:Destroy() end) then
-            self.notify("WALL REMOVED", "Deleted: " .. tostring(nameStr), VSC.accentDanger)
+            self.notify("Deleted", tostring(targetName), T.red)
         end
     end
 
-    function self.isLootPart(inst: Instance?): boolean
-        if not inst or not inst:IsA("BasePart") or inst.Anchored then return false end
-        if inst.Parent and inst.Parent:FindFirstChildOfClass("Humanoid") then return false end
-        if Players then
-            for _, plr in ipairs(Players:GetPlayers()) do
-                if plr.Character and inst:IsDescendantOf(plr.Character) then
-                    return false
-                end
+    function self.clearPlayerEsp(player)
+        local entry = self.espCache[player]
+        if entry then
+            pcall(function()
+                if entry.highlight then entry.highlight:Destroy() end
+                if entry.billboard then entry.billboard:Destroy() end
+            end)
+            self.espCache[player] = nil
+        end
+    end
+
+    function self.clearAllEsp()
+        for player in pairs(self.espCache) do
+            self.clearPlayerEsp(player)
+        end
+    end
+
+    function self.setEspEnabled(enabled)
+        self.espEnabled = enabled and true or false
+        if self.ui then
+            self.setSwitchVisual(self.ui.espSwitch, self.espEnabled)
+        end
+        if not self.espEnabled then
+            self.clearAllEsp()
+            if self.ui and self.ui.espStatsLabel then
+                self.ui.espStatsLabel.Text = "Targets: 0  |  ESP Off"
+            end
+        else
+            self.lastEspRefresh = 0
+        end
+    end
+
+    function self.updateActiveSliderFromX(posX)
+        if not self.activeSlider or not self.ui then return end
+
+        local map = {
+            fov = { row = self.ui.fovSlider, minV = CONFIG.MIN_FOV, maxV = CONFIG.MAX_FOV, fn = self.setFov },
+            smooth = { row = self.ui.smoothSlider, minV = CONFIG.MIN_SMOOTH, maxV = CONFIG.MAX_SMOOTH, fn = self.setSmooth },
+            espDist = { row = self.ui.espDistSlider, minV = CONFIG.MIN_ESP_DISTANCE, maxV = CONFIG.MAX_ESP_DISTANCE, fn = self.setEspDistance },
+            carFlySpeed = { row = self.ui.carFlySpeedSlider, minV = CONFIG.MIN_CAR_FLY_SPEED, maxV = CONFIG.MAX_CAR_FLY_SPEED, fn = self.setCarFlySpeed },
+        }
+
+        local cfg = map[self.activeSlider]
+        if not cfg or not cfg.row or not cfg.row.track then return end
+
+        local absPos = cfg.row.track.AbsolutePosition.X
+        local absSize = cfg.row.track.AbsoluteSize.X
+        if absSize <= 0 then return end
+
+        local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
+        cfg.fn(cfg.minV + alpha * (cfg.maxV - cfg.minV))
+    end
+
+    function self.isEnemy(player)
+        local localPlayer = Players and Players.LocalPlayer
+        if not player or player == localPlayer then return false end
+        if CONFIG.TEAM_CHECK and localPlayer and localPlayer.Team and player.Team then
+            if player.Team == localPlayer.Team then return false end
+        end
+        local character = player.Character
+        if not character or not character.Parent then return false end
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if not humanoid or humanoid.Health <= 0 then return false end
+        local aimPart = character:FindFirstChild("Head") or character:FindFirstChild("HumanoidRootPart")
+        if not aimPart or not aimPart:IsA("BasePart") then return false end
+        return true, aimPart, character
+    end
+
+    function self.hasLineOfSight(camera, targetPart, enemyCharacter)
+        if not self.wallCheck then return true end
+        if not camera or not targetPart or not workspace then return false end
+
+        local origin = camera.CFrame.Position
+        local direction = targetPart.Position - origin
+        if direction.Magnitude <= 0.001 then return true end
+
+        local ignoreList = {}
+        if Players and Players.LocalPlayer and Players.LocalPlayer.Character then
+            table.insert(ignoreList, Players.LocalPlayer.Character)
+        end
+        if enemyCharacter then table.insert(ignoreList, enemyCharacter) end
+        if self.ui and self.ui.espFolder then table.insert(ignoreList, self.ui.espFolder) end
+
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = ignoreList
+        params.IgnoreWater = true
+
+        local ok, result = pcall(function()
+            return workspace:Raycast(origin, direction, params)
+        end)
+        return (not ok) or (result == nil)
+    end
+
+    function self.isTargetValid(player, part, camera, referencePos)
+        if not player or not part or not part.Parent then return false end
+        local okEnemy, _, enemyChar = self.isEnemy(player)
+        if not okEnemy or enemyChar ~= part.Parent then return false end
+        local screenPos, onScreen = camera:WorldToViewportPoint(part.Position)
+        if not onScreen or screenPos.Z <= 0 then return false end
+        if self.fovEnabled then
+            if (Vector2.new(screenPos.X, screenPos.Y) - referencePos).Magnitude > self.fov then
+                return false
             end
         end
-        local low = string.lower(inst.Name)
-        for _, pat in ipairs(LOOT_NAME_PATTERNS) do
-            if string.find(low, pat, 1, true) then
-                return true
-            end
-        end
-        return inst:FindFirstChildOfClass("ProximityPrompt") ~= nil
+        return self.hasLineOfSight(camera, part, enemyChar)
     end
 
-    function self.forceRespawn()
-        local plr = Players and Players.LocalPlayer
-        local char = plr and plr.Character
-        if not char then return end
-        local hum = char:FindFirstChildOfClass("Humanoid")
-        if hum then pcall(function() hum.Health = 0 end) end
-        pcall(function() char:BreakJoints() end)
-    end
+    function self.getClosestEnemyPart()
+        local camera = workspace and workspace.CurrentCamera
+        if not camera or not Players then return nil, nil end
 
-    function self.stepSbx()
-        local plr = Players and Players.LocalPlayer
-        local char = plr and plr.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+        local referencePos = UserInputService and UserInputService:GetMouseLocation()
+            or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
 
-        if self.noRagdoll and hum and hrp then
-            pcall(function()
-                hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
-                hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
-                if hum.PlatformStand and not hum.SeatPart then
-                    hum.PlatformStand = false
-                end
-            end)
-        end
+        local bestPlayer, bestPart = nil, nil
+        local bestDist = math.huge
+        local maxRadius = self.fovEnabled and self.fov or math.huge
 
-        if self.noFallDamage and hum and hrp then
-            pcall(function()
-                local st = hum:GetState()
-                if (st == Enum.HumanoidStateType.FallingDown or st == Enum.HumanoidStateType.Freefall) and hrp.AssemblyLinearVelocity.Y < -65 then
-                    hrp.AssemblyLinearVelocity = Vector3.new(hrp.AssemblyLinearVelocity.X, -35, hrp.AssemblyLinearVelocity.Z)
-                end
-            end)
-        end
-
-        if self.autoLoot and hrp and workspace then
-            local now = os.clock()
-            if (now - self.lastLootScanClock) >= 0.35 then
-                self.lastLootScanClock = now
-                pcall(function()
-                    for _, desc in ipairs(workspace:GetDescendants()) do
-                        if self.isLootPart(desc) then
-                            local part = desc :: BasePart
-                            if (part.Position - hrp.Position).Magnitude <= 32 then
-                                part.CFrame = hrp.CFrame
-                            end
-                        end
+        for _, player in ipairs(Players:GetPlayers()) do
+            local okEnemy, aimPart, enemyChar = self.isEnemy(player)
+            if okEnemy and aimPart then
+                local screenPos, onScreen = camera:WorldToViewportPoint(aimPart.Position)
+                if onScreen and screenPos.Z > 0 then
+                    local dist2D = (Vector2.new(screenPos.X, screenPos.Y) - referencePos).Magnitude
+                    if dist2D <= maxRadius and dist2D < bestDist and self.hasLineOfSight(camera, aimPart, enemyChar) then
+                        bestDist = dist2D
+                        bestPlayer = player
+                        bestPart = aimPart
                     end
-                end)
+                end
             end
         end
 
-        if self.instantRespawn and hum and hum.Health <= 0 and char then
-            local now = os.clock()
-            if (now - self.lastDeathRespawnClock) > 0.6 then
-                self.lastDeathRespawnClock = now
-                pcall(function() char:BreakJoints() end)
-            end
+        return bestPlayer, bestPart
+    end
+
+    function self.stepAimbot()
+        if not self.aimActive or self.listeningFor or self.activeSlider then
+            self.clearLockedTarget()
+            return
+        end
+
+        local camera = workspace and workspace.CurrentCamera
+        if not camera then return end
+
+        local referencePos = UserInputService and UserInputService:GetMouseLocation()
+            or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
+
+        if not self.isTargetValid(self.lockedPlayer, self.lockedPart, camera, referencePos) then
+            self.clearLockedTarget()
+            self.lockedPlayer, self.lockedPart = self.getClosestEnemyPart()
+        end
+
+        if not self.lockedPart then return end
+
+        local desiredCFrame = CFrame.lookAt(camera.CFrame.Position, self.lockedPart.Position)
+        if self.smooth <= 0 then
+            camera.CFrame = desiredCFrame
+        else
+            local alpha = math.clamp(1 / (1 + (self.smooth * 0.55)), 0.04, 0.95)
+            camera.CFrame = camera.CFrame:Lerp(desiredCFrame, alpha)
         end
     end
 
-    -- ================= BINDS & SLIDERS =================
-    function self.refreshBindTexts()
+    function self.ensurePlayerEspObjects(player, character, adorneePart)
+        local entry = self.espCache[player]
+        if entry and entry.character ~= character then
+            self.clearPlayerEsp(player)
+            entry = nil
+        end
+
+        if not entry and self.ui and self.ui.espFolder then
+            local hl = UI.new("Highlight", {
+                Name = "Chams_" .. player.Name,
+                Adornee = character,
+                FillColor = T.accent,
+                OutlineColor = T.white,
+                FillTransparency = 0.55,
+                OutlineTransparency = 0.15,
+                DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+                Parent = self.ui.espFolder,
+            })
+
+            local bb = UI.new("BillboardGui", {
+                Name = "NameTag_" .. player.Name,
+                Adornee = adorneePart,
+                Size = UDim2.new(0, 140, 0, 20),
+                StudsOffset = Vector3.new(0, 2.3, 0),
+                AlwaysOnTop = true,
+                Parent = self.ui.espFolder,
+            })
+
+            local lbl = UI.new("TextLabel", {
+                Size = UDim2.new(1, 0, 1, 0),
+                BackgroundTransparency = 1,
+                Text = player.DisplayName or player.Name,
+                TextColor3 = T.white,
+                TextStrokeTransparency = 0.35,
+                TextStrokeColor3 = T.black,
+                Font = Enum.Font.GothamMedium,
+                TextSize = 11,
+                Parent = bb,
+            })
+
+            entry = { highlight = hl, billboard = bb, nameLabel = lbl, character = character }
+            self.espCache[player] = entry
+        end
+
+        return entry
+    end
+
+    function self.refreshEsp()
+        if not self.espEnabled or not Players then return end
+        local camera = workspace and workspace.CurrentCamera
+        local originPos = camera and camera.CFrame.Position
+        local activeCount = 0
+        local activePlayers = {}
+
+        for _, player in ipairs(Players:GetPlayers()) do
+            activePlayers[player] = true
+            local okEnemy, aimPart, character = self.isEnemy(player)
+            local withinRange = false
+
+            if okEnemy and aimPart and character then
+                if originPos then
+                    withinRange = ((aimPart.Position - originPos).Magnitude <= self.espDistance)
+                else
+                    withinRange = true
+                end
+            end
+
+            if withinRange then
+                activeCount += 1
+                local headOrRoot = character:FindFirstChild("Head") or aimPart
+                local entry = self.ensurePlayerEspObjects(player, character, headOrRoot)
+                if entry then
+                    if entry.highlight then
+                        entry.highlight.Adornee = character
+                        entry.highlight.Enabled = true
+                    end
+                    if entry.billboard then
+                        entry.billboard.Adornee = headOrRoot
+                        entry.billboard.Enabled = true
+                    end
+                    if entry.nameLabel and originPos and aimPart then
+                        local distInt = math.floor((aimPart.Position - originPos).Magnitude + 0.5)
+                        entry.nameLabel.Text = string.format("%s [%dm]", player.DisplayName or player.Name, distInt)
+                    end
+                end
+            else
+                self.clearPlayerEsp(player)
+            end
+        end
+
+        for cachedPlayer in pairs(self.espCache) do
+            if not activePlayers[cachedPlayer] then
+                self.clearPlayerEsp(cachedPlayer)
+            end
+        end
+
+        if self.ui and self.ui.espStatsLabel then
+            self.ui.espStatsLabel.Text = string.format("Targets: %d  |  Range: %d st", activeCount, self.espDistance)
+        end
+    end
+
+    function self.refreshBindLabels()
         local ui = self.ui
         if not ui then return end
-        ui.aimKeyBtn.label.Text = "Aim Key: " .. (self.listeningFor == "aim" and "Press key..." or getInputLabel(self.aimKey))
-        ui.carFlyKeyBtn.label.Text = "Key: " .. (self.listeningFor == "carfly" and "Press key..." or getInputLabel(self.carFlyKey))
-        ui.deleteWallKeyBtn.label.Text = "Wall Key: " .. (self.listeningFor == "delwall" and "Press key..." or getInputLabel(self.deleteWallKey))
-        ui.hideKeyBtn.label.Text = "Hide Menu Key: " .. (self.listeningFor == "toggle" and "Press key..." or getInputLabel(self.toggleKey))
+
+        local function setBind(row, isListening, activeText, defaultColor)
+            if isListening then
+                row.valueLabel.Text = "..."
+                row.valueLabel.TextColor3 = T.white
+            else
+                row.valueLabel.Text = activeText
+                row.valueLabel.TextColor3 = defaultColor or T.accentsoft
+            end
+        end
+
+        setBind(ui.aimKeyBind, self.listeningFor == "aim", getInputLabel(self.aimKey))
+        setBind(ui.carFlyBind, self.listeningFor == "carfly", getInputLabel(self.carFlyKey))
+        setBind(ui.deleteBind, self.listeningFor == "delstruct", getInputLabel(self.deleteStructKey))
+        setBind(ui.hideBind, self.listeningFor == "toggle", getInputLabel(self.toggleKey), T.gray)
     end
 
-    function self.startBind(target: string)
+    function self.startListening(target)
         self.listeningFor = target
         self.ignoreNextClick = true
-        self.refreshBindTexts()
+        self.refreshBindLabels()
         task.defer(function()
             self.ignoreNextClick = false
         end)
     end
 
-    function self.updateSliderFromX(posX: number)
-        local id = self.activeSlider
-        local ui = self.ui
-        if not id or not ui then return end
-
-        local map = {
-            fov = { row = ui.fovSlider, minV = CONFIG.MIN_FOV, maxV = CONFIG.MAX_FOV, fn = self.setFov },
-            snapSize = { row = ui.snapSizeSlider, minV = CONFIG.MIN_SNAPLINE_THICKNESS, maxV = CONFIG.MAX_SNAPLINE_THICKNESS, fn = self.setSnaplineSize },
-            smooth = { row = ui.smoothSlider, minV = CONFIG.MIN_SMOOTH, maxV = CONFIG.MAX_SMOOTH, fn = self.setSmooth },
-            espDist = { row = ui.espDistSlider, minV = CONFIG.MIN_ESP_DISTANCE, maxV = CONFIG.MAX_ESP_DISTANCE, fn = self.setEspDistance },
-            boxThick = { row = ui.boxThickSlider, minV = CONFIG.MIN_BOX_THICKNESS, maxV = CONFIG.MAX_BOX_THICKNESS, fn = self.setBoxThickness },
-            carFlySpeed = { row = ui.carFlySpeedSlider, minV = CONFIG.MIN_CAR_FLY_SPEED, maxV = CONFIG.MAX_CAR_FLY_SPEED, fn = self.setCarFlySpeed },
-        }
-        local item = map[id]
-        if not item or not item.row or not item.row.track then return end
-
-        local absX = item.row.track.AbsolutePosition.X
-        local absW = item.row.track.AbsoluteSize.X
-        if absW <= 0 then return end
-
-        local alpha = math.clamp((posX - absX) / absW, 0, 1)
-        item.fn(item.minV + alpha * (item.maxV - item.minV))
-    end
-
-    function self.setMenuVisible(vis: boolean)
-        self.menuVisible = vis and true or false
+    function self.setMenuVisible(visible)
+        self.menuVisible = visible and true or false
         if self.ui and self.ui.card then
             self.ui.card.Visible = self.menuVisible
         end
@@ -2425,8 +1562,8 @@ function GhostWare.new()
         self.activeSlider = nil
         self.aimActive = false
         self.carFlyHeld = false
-        self.deleteWallHeld = false
-        self.setWallHighlight(nil)
+        self.deleteStructHeld = false
+        self.setHighlightedStructure(nil)
         self.clearLockedTarget()
         self.clearAllEsp()
         for _, conn in ipairs(self.connections) do
@@ -2438,182 +1575,52 @@ function GhostWare.new()
         end
     end
 
-    function self.bindEvents()
+    function self.setupEvents()
         local ui = self.ui
         if not ui or not UserInputService then return end
 
-        for tabId, nav in pairs(ui.navButtons) do
-            self.track(nav.button.MouseButton1Click:Connect(function()
-                self.selectTab(tabId)
-            end))
-        end
+        self.trackConn(ui.closeBtn.MouseButton1Click:Connect(function() self.destroy() end))
+        self.trackConn(ui.minBtn.MouseButton1Click:Connect(function() self.toggleMinimize() end))
 
-        for sIdx, sItem in ipairs(ui.subTabButtons) do
-            self.track(sItem.button.MouseButton1Click:Connect(function()
-                self.selectSubTab(sIdx)
-            end))
-        end
+        self.trackConn(ui.tabAim.MouseButton1Click:Connect(function() self.selectTab("aim") end))
+        self.trackConn(ui.tabEsp.MouseButton1Click:Connect(function() self.selectTab("esp") end))
+        self.trackConn(ui.tabMisc.MouseButton1Click:Connect(function() self.selectTab("misc") end))
 
-        self.track(ui.searchInput:GetPropertyChangedSignal("Text"):Connect(function()
-            self.filterText = ui.searchInput.Text or ""
-            self.applyFilter()
-        end))
+        self.trackConn(ui.aimKeyBind.button.MouseButton1Click:Connect(function() self.startListening("aim") end))
+        self.trackConn(ui.carFlyBind.button.MouseButton1Click:Connect(function() self.startListening("carfly") end))
+        self.trackConn(ui.deleteBind.button.MouseButton1Click:Connect(function() self.startListening("delstruct") end))
+        self.trackConn(ui.hideBind.button.MouseButton1Click:Connect(function() self.startListening("toggle") end))
 
-        self.track(ui.closeBtn.MouseButton1Click:Connect(function()
-            self.destroy()
-        end))
+        self.trackConn(ui.carFlySwitch.button.MouseButton1Click:Connect(function() self.setCarFlyEnabled(not self.carFlyEnabled) end))
+        self.trackConn(ui.fovSwitch.button.MouseButton1Click:Connect(function() self.setFovEnabled(not self.fovEnabled) end))
+        self.trackConn(ui.espSwitch.button.MouseButton1Click:Connect(function() self.setEspEnabled(not self.espEnabled) end))
+        self.trackConn(ui.wallSwitch.button.MouseButton1Click:Connect(function() self.setWallCheckEnabled(not self.wallCheck) end))
 
-        -- Combat
-        self.track(ui.aimKeyBtn.button.MouseButton1Click:Connect(function()
-            self.startBind("aim")
-        end))
-        self.track(ui.fovCheck.button.MouseButton1Click:Connect(function()
-            self.fovEnabled = not self.fovEnabled
-            ui.lib:setCheckbox(ui.fovCheck, self.fovEnabled)
-        end))
-        self.track(ui.snaplineCheck.button.MouseButton1Click:Connect(function()
-            self.snaplineEnabled = not self.snaplineEnabled
-            ui.lib:setCheckbox(ui.snaplineCheck, self.snaplineEnabled)
-        end))
-        self.track(ui.wallCheckBox.button.MouseButton1Click:Connect(function()
-            self.wallCheck = not self.wallCheck
-            ui.lib:setCheckbox(ui.wallCheckBox, self.wallCheck)
-        end))
-        self.track(ui.teamCheckBox.button.MouseButton1Click:Connect(function()
-            self.teamCheck = not self.teamCheck
-            ui.lib:setCheckbox(ui.teamCheckBox, self.teamCheck)
-        end))
-        self.track(ui.clearLockBtn.button.MouseButton1Click:Connect(function()
-            self.clearLockedTarget()
-            self.notify("AIMBOT", "Cleared locked target", VSC.textDim)
-        end))
-
-        -- Visuals
-        self.track(ui.espMasterCheck.button.MouseButton1Click:Connect(function()
-            self.espEnabled = not self.espEnabled
-            ui.lib:setCheckbox(ui.espMasterCheck, self.espEnabled)
-            if not self.espEnabled then self.clearAllEsp() else self.lastEspRefresh = 0 end
-        end))
-        self.track(ui.boxEspCheck.button.MouseButton1Click:Connect(function()
-            self.boxEnabled = not self.boxEnabled
-            ui.lib:setCheckbox(ui.boxEspCheck, self.boxEnabled)
-            self.lastEspRefresh = 0
-        end))
-        self.track(ui.cornerBoxCheck.button.MouseButton1Click:Connect(function()
-            self.cornerBoxEnabled = not self.cornerBoxEnabled
-            ui.lib:setCheckbox(ui.cornerBoxCheck, self.cornerBoxEnabled)
-            self.lastEspRefresh = 0
-        end))
-        self.track(ui.tracerEspCheck.button.MouseButton1Click:Connect(function()
-            self.tracerEnabled = not self.tracerEnabled
-            ui.lib:setCheckbox(ui.tracerEspCheck, self.tracerEnabled)
-            self.lastEspRefresh = 0
-        end))
-        self.track(ui.nameEspCheck.button.MouseButton1Click:Connect(function()
-            self.nameEspEnabled = not self.nameEspEnabled
-            ui.lib:setCheckbox(ui.nameEspCheck, self.nameEspEnabled)
-            self.lastEspRefresh = 0
-        end))
-        self.track(ui.distEspCheck.button.MouseButton1Click:Connect(function()
-            self.distEspEnabled = not self.distEspEnabled
-            ui.lib:setCheckbox(ui.distEspCheck, self.distEspEnabled)
-            self.lastEspRefresh = 0
-        end))
-        self.track(ui.healthEspCheck.button.MouseButton1Click:Connect(function()
-            self.healthEspEnabled = not self.healthEspEnabled
-            ui.lib:setCheckbox(ui.healthEspCheck, self.healthEspEnabled)
-            self.lastEspRefresh = 0
-        end))
-        self.track(ui.chamsEspCheck.button.MouseButton1Click:Connect(function()
-            self.chamsEspEnabled = not self.chamsEspEnabled
-            ui.lib:setCheckbox(ui.chamsEspCheck, self.chamsEspEnabled)
-            self.lastEspRefresh = 0
-        end))
-        self.track(ui.fullbrightCheck.button.MouseButton1Click:Connect(function()
-            self.setFullbright(not self.fullbright)
-        end))
-
-        -- Vehicle
-        self.track(ui.carFlyCheck.button.MouseButton1Click:Connect(function()
-            self.carFlyEnabled = not self.carFlyEnabled
-            if not self.carFlyEnabled then self.carFlyHeld = false end
-            ui.lib:setCheckbox(ui.carFlyCheck, self.carFlyEnabled)
-        end))
-        self.track(ui.carFlyKeyBtn.button.MouseButton1Click:Connect(function()
-            self.startBind("carfly")
-        end))
-        self.track(ui.vehBoostCheck.button.MouseButton1Click:Connect(function()
-            self.vehBoostEnabled = not self.vehBoostEnabled
-            ui.lib:setCheckbox(ui.vehBoostCheck, self.vehBoostEnabled)
-        end))
-
-        -- South Bronx
-        self.track(ui.deleteWallKeyBtn.button.MouseButton1Click:Connect(function()
-            self.startBind("delwall")
-        end))
-        self.track(ui.clearWallHlBtn.button.MouseButton1Click:Connect(function()
-            self.setWallHighlight(nil)
-            self.notify("WALLS", "Cleared target highlight", VSC.textDim)
-        end))
-        self.track(ui.instantRespawnCheck.button.MouseButton1Click:Connect(function()
-            self.instantRespawn = not self.instantRespawn
-            ui.lib:setCheckbox(ui.instantRespawnCheck, self.instantRespawn)
-        end))
-        self.track(ui.autoLootCheck.button.MouseButton1Click:Connect(function()
-            self.autoLoot = not self.autoLoot
-            ui.lib:setCheckbox(ui.autoLootCheck, self.autoLoot)
-        end))
-        self.track(ui.noRagdollCheck.button.MouseButton1Click:Connect(function()
-            self.noRagdoll = not self.noRagdoll
-            ui.lib:setCheckbox(ui.noRagdollCheck, self.noRagdoll)
-        end))
-        self.track(ui.noFallCheck.button.MouseButton1Click:Connect(function()
-            self.noFallDamage = not self.noFallDamage
-            ui.lib:setCheckbox(ui.noFallCheck, self.noFallDamage)
-        end))
-        self.track(ui.forceRespawnBtn.button.MouseButton1Click:Connect(function()
-            self.forceRespawn()
-            self.notify("RESPAWN", "Forcing character respawn", VSC.accentOk)
-        end))
-
-        -- Config (solo tecla de ocultar menu y limpiar whitelist)
-        self.track(ui.hideKeyBtn.button.MouseButton1Click:Connect(function()
-            self.startBind("toggle")
-        end))
-        self.track(ui.clearWlBtn.button.MouseButton1Click:Connect(function()
-            table.clear(self.whitelist)
-            self.refreshWhitelistUI()
-            self.notify("CONFIG", "Cleared aimbot whitelist", VSC.accentPrimary)
-        end))
-
-        -- Sliders
-        local sList = {
-            { row = ui.fovSlider, id = "fov" },
-            { row = ui.snapSizeSlider, id = "snapSize" },
-            { row = ui.smoothSlider, id = "smooth" },
-            { row = ui.espDistSlider, id = "espDist" },
-            { row = ui.boxThickSlider, id = "boxThick" },
-            { row = ui.carFlySpeedSlider, id = "carFlySpeed" },
-        }
-        for _, item in ipairs(sList) do
-            self.track(item.row.hitbox.InputBegan:Connect(function(input)
+        for _, item in ipairs({
+            { row = ui.fovSlider, key = "fov" },
+            { row = ui.smoothSlider, key = "smooth" },
+            { row = ui.espDistSlider, key = "espDist" },
+            { row = ui.carFlySpeedSlider, key = "carFlySpeed" },
+        }) do
+            self.trackConn(item.row.hitbox.InputBegan:Connect(function(input)
                 if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-                    self.activeSlider = item.id
-                    self.updateSliderFromX(input.Position.X)
+                    self.activeSlider = item.key
+                    self.updateActiveSliderFromX(input.Position.X)
                 end
             end))
         end
 
-        self.track(UserInputService.InputChanged:Connect(function(input)
+        self.trackConn(UserInputService.InputChanged:Connect(function(input)
             if self.activeSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-                self.updateSliderFromX(input.Position.X)
+                self.updateActiveSliderFromX(input.Position.X)
             end
         end))
 
-        self.track(UserInputService.InputEnded:Connect(function(input)
+        self.trackConn(UserInputService.InputEnded:Connect(function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 self.activeSlider = nil
             end
+
             local matched = extractBindValue(input)
             if matched == self.aimKey then
                 self.aimActive = false
@@ -2622,45 +1629,49 @@ function GhostWare.new()
             if matched == self.carFlyKey then
                 self.carFlyHeld = false
             end
-            if matched == self.deleteWallKey and self.deleteWallHeld then
-                self.deleteWallHeld = false
-                self.confirmDeleteWall()
+            if matched == self.deleteStructKey and self.deleteStructHeld then
+                self.deleteStructHeld = false
+                self.confirmDeleteHighlightedStructure()
             end
         end))
 
-        self.track(UserInputService.InputBegan:Connect(function(input, processed)
+        self.trackConn(UserInputService.InputBegan:Connect(function(input, gameProcessed)
             if self.listeningFor then
                 if self.ignoreNextClick and input.UserInputType == Enum.UserInputType.MouseButton1 then
                     return
                 end
+
                 if input.KeyCode == Enum.KeyCode.Escape then
                     self.listeningFor = nil
-                    self.refreshBindTexts()
-                    self.notify("KEYBIND", "Cancelled bind change", VSC.textDim)
+                    self.refreshBindLabels()
+                    self.notify("Cancelled", "Kept previous key", T.muted)
                     return
                 end
+
                 if isCapturableInput(input) then
                     local chosen = extractBindValue(input)
                     local mode = self.listeningFor
                     self.listeningFor = nil
+
                     if mode == "aim" then
                         self.aimKey = chosen
                         self.clearLockedTarget()
-                        self.notify("KEYBIND", "Aim Key -> " .. getInputLabel(chosen), VSC.accentOk)
+                        self.notify("Aim Key", getInputLabel(chosen), T.green)
                     elseif mode == "carfly" then
                         self.carFlyKey = chosen
                         self.carFlyHeld = false
-                        self.notify("KEYBIND", "Car Fly Key -> " .. getInputLabel(chosen), VSC.accentOk)
-                    elseif mode == "delwall" then
-                        self.deleteWallKey = chosen
-                        self.deleteWallHeld = false
-                        self.setWallHighlight(nil)
-                        self.notify("KEYBIND", "Wall Key -> " .. getInputLabel(chosen), VSC.accentOk)
+                        self.notify("Car Fly Key", getInputLabel(chosen), T.green)
+                    elseif mode == "delstruct" then
+                        self.deleteStructKey = chosen
+                        self.deleteStructHeld = false
+                        self.setHighlightedStructure(nil)
+                        self.notify("Delete Key", getInputLabel(chosen), T.green)
                     elseif mode == "toggle" then
                         self.toggleKey = chosen
-                        self.notify("KEYBIND", "Hide Menu Key -> " .. getInputLabel(chosen), VSC.accentOk)
+                        self.notify("Hide Key", getInputLabel(chosen), T.green)
                     end
-                    self.refreshBindTexts()
+
+                    self.refreshBindLabels()
                 end
                 return
             end
@@ -2671,7 +1682,7 @@ function GhostWare.new()
                 return
             end
 
-            if processed then return end
+            if gameProcessed then return end
 
             if matched == self.aimKey then
                 self.aimActive = true
@@ -2680,47 +1691,47 @@ function GhostWare.new()
             if matched == self.carFlyKey and self.carFlyEnabled then
                 self.carFlyHeld = true
             end
-            if matched == self.deleteWallKey then
-                self.deleteWallHeld = true
-                self.updateWallHighlight()
+            if matched == self.deleteStructKey then
+                self.deleteStructHeld = true
+                self.updateStructureHighlight()
             end
         end))
 
         if Players then
-            self.track(Players.PlayerAdded:Connect(function()
-                if self.activeTab == "Combat" then
-                    self.refreshWhitelistUI()
-                end
-            end))
-
-            self.track(Players.PlayerRemoving:Connect(function(plr)
-                self.whitelist[plr.UserId] = nil
-                self.removePlayerEsp(plr)
-                if plr == self.lockedPlayer then
-                    self.clearLockedTarget()
-                end
-                if plr == Players.LocalPlayer then
-                    self.destroy()
-                elseif self.activeTab == "Combat" then
-                    self.refreshWhitelistUI()
-                end
+            self.trackConn(Players.PlayerRemoving:Connect(function(plr)
+                self.clearPlayerEsp(plr)
+                if plr == self.lockedPlayer then self.clearLockedTarget() end
+                if plr == Players.LocalPlayer then self.destroy() end
             end))
         end
 
-        self.track(game:GetPropertyChangedSignal("PlaceId"):Connect(function()
+        self.trackConn(game:GetPropertyChangedSignal("PlaceId"):Connect(function()
             if game.PlaceId ~= self.initialPlaceId then
                 self.destroy()
             end
         end))
 
         if RunService then
-            self.track(RunService.RenderStepped:Connect(function(dt)
+            self.trackConn(RunService.RenderStepped:Connect(function(dt)
                 if self.destroyed then return end
-                pcall(function() self.updateFovAndSnapline() end)
+
+                self.fpsAccum += (dt or 0.016)
+                self.fpsFrames += 1
+                if self.fpsAccum >= 0.5 then
+                    local fps = math.floor((self.fpsFrames / self.fpsAccum) + 0.5)
+                    if ui and ui.fpsLabel then
+                        ui.fpsLabel.Text = tostring(fps) .. " fps"
+                    end
+                    self.fpsAccum = 0
+                    self.fpsFrames = 0
+                end
+
+                if self.fovEnabled and self.fov > 0 then
+                    pcall(function() self.syncFovVisuals() end)
+                end
                 pcall(function() self.stepAimbot() end)
-                pcall(function() self.stepVehicle(dt) end)
-                pcall(function() self.updateWallHighlight() end)
-                pcall(function() self.stepSbx() end)
+                pcall(function() self.stepCarFly(dt) end)
+                pcall(function() self.updateStructureHighlight() end)
 
                 if self.espEnabled then
                     local now = os.clock()
@@ -2733,27 +1744,53 @@ function GhostWare.new()
         end
     end
 
+    function self.playIntro()
+        local ui = self.ui
+        if not ui then return end
+
+        task.spawn(function()
+            task.wait(0.08)
+            if self.destroyed then return end
+
+            safeTween(ui.card, 0.3, { BackgroundTransparency = 0, Position = UDim2.new(0.5, 0, 0.5, 0) })
+            safeTween(ui.cardStroke, 0.3, { Transparency = 0 })
+            task.wait(0.12)
+
+            safeTween(ui.loadLogo, 0.2, { ImageTransparency = 0 })
+            safeTween(ui.loadTitle, 0.2, { TextTransparency = 0 })
+            safeTween(ui.loadStatus, 0.2, { TextTransparency = 0 })
+            safeTween(ui.progTrack, 0.2, { BackgroundTransparency = 0 })
+            safeTween(ui.progFill, 0.2, { BackgroundTransparency = 0 })
+
+            safeTween(ui.progFill, 0.3, { Size = UDim2.new(1, 0, 1, 0) })
+            task.wait(0.32)
+
+            if self.destroyed then return end
+            ui.loadContent.Visible = false
+            ui.mainContent.Visible = true
+        end)
+    end
+
     function self.init()
-        local logo = Assets.loadLogo()
-        self.ui = UIBuilder.build(logo, self)
+        local logoAsset = Assets.loadLogo()
+        self.ui = UI.build(logoAsset, self)
         self.setFov(self.fov)
-        self.setSnaplineSize(self.snaplineThickness)
-        self.setSnaplineColor(self.snaplineColor)
         self.setSmooth(self.smooth)
         self.setEspDistance(self.espDistance)
-        self.setBoxThickness(self.boxThickness)
         self.setCarFlySpeed(self.carFlySpeed)
-        self.setFullbright(self.fullbright)
-        self.refreshBindTexts()
-        self.refreshWhitelistUI()
-        self.bindEvents()
-        self.selectTab("Combat")
+        self.setCarFlyEnabled(self.carFlyEnabled)
+        self.setFovEnabled(self.fovEnabled)
+        self.setEspEnabled(self.espEnabled)
+        self.setWallCheckEnabled(self.wallCheck)
+        self.selectTab(self.activeTab)
+        self.setupEvents()
+        self.playIntro()
     end
 
     return self
 end
 
-local ghostware = GhostWare.new()
+local menu = Menu.new()
 pcall(function()
-    ghostware.init()
+    menu.init()
 end)
