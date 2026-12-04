@@ -31,6 +31,7 @@ local CONFIG = {
     MIN_SMOOTH = 0,
     MAX_SMOOTH = 15,
     DEFAULT_ESP_ENABLED = false,
+    DEFAULT_WALL_CHECK = true,
     DEFAULT_ESP_DISTANCE = 350,
     MIN_ESP_DISTANCE = 25,
     MAX_ESP_DISTANCE = 1500,
@@ -191,7 +192,7 @@ end
 local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos, unitSuffix)
     local row = {}
     row.frame = UI.new("Frame", {
-        Size = UDim2.new(1, -24, 0, 42),
+        Size = UDim2.new(1, -24, 0, 40),
         Position = UDim2.new(0.5, 0, 0, yPos),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
@@ -200,7 +201,7 @@ local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos,
     })
 
     row.titleLabel = UI.new("TextLabel", {
-        Size = UDim2.new(0.55, 0, 0, 16),
+        Size = UDim2.new(0.55, 0, 0, 15),
         Position = UDim2.new(0, 0, 0, 0),
         BackgroundTransparency = 1,
         Text = titleText,
@@ -214,7 +215,7 @@ local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos,
     })
 
     row.valueLabel = UI.new("TextLabel", {
-        Size = UDim2.new(0.45, 0, 0, 16),
+        Size = UDim2.new(0.45, 0, 0, 15),
         Position = UDim2.new(1, 0, 0, 0),
         AnchorPoint = Vector2.new(1, 0),
         BackgroundTransparency = 1,
@@ -230,7 +231,7 @@ local function createSliderRow(parent, titleText, minVal, maxVal, initVal, yPos,
 
     row.hitbox = UI.new("TextButton", {
         Size = UDim2.new(1, 0, 0, 22),
-        Position = UDim2.new(0, 0, 0, 18),
+        Position = UDim2.new(0, 0, 0, 17),
         BackgroundTransparency = 1,
         Text = "",
         AutoButtonColor = false,
@@ -282,7 +283,7 @@ end
 local function createCheckboxRow(parent, labelText, defaultChecked, yPos)
     local cb = {}
     cb.button = UI.new("TextButton", {
-        Size = UDim2.new(1, -24, 0, 30),
+        Size = UDim2.new(1, -24, 0, 28),
         Position = UDim2.new(0.5, 0, 0, yPos),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.card,
@@ -391,7 +392,7 @@ function UI.build(logoAsset, state)
     c.fovCircleStroke = UI.stroke(c.fovCircle, T.borderglow, 1.5, 0.15)
 
     c.card = UI.new("Frame", {
-        Size = UDim2.new(0, 410, 0, 520),
+        Size = UDim2.new(0, 410, 0, 550),
         Position = UDim2.new(0.5, 0, 0.5, 25),
         AnchorPoint = Vector2.new(0.5, 0.5),
         BackgroundColor3 = T.card,
@@ -552,8 +553,8 @@ function UI.build(logoAsset, state)
     })
 
     local aimSection = UI.new("Frame", {
-        Size = UDim2.new(1, -48, 0, 60),
-        Position = UDim2.new(0.5, 0, 0, 104),
+        Size = UDim2.new(1, -48, 0, 58),
+        Position = UDim2.new(0.5, 0, 0, 102),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -575,7 +576,7 @@ function UI.build(logoAsset, state)
     })
 
     c.aimKeyBtn = UI.new("TextButton", {
-        Size = UDim2.new(1, 0, 0, 38),
+        Size = UDim2.new(1, 0, 0, 36),
         Position = UDim2.new(0, 0, 0, 20),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
@@ -612,8 +613,8 @@ function UI.build(logoAsset, state)
     end)
 
     c.aimOptions = UI.new("Frame", {
-        Size = UDim2.new(1, -48, 0, 286),
-        Position = UDim2.new(0.5, 0, 0, 172),
+        Size = UDim2.new(1, -48, 0, 322),
+        Position = UDim2.new(0.5, 0, 0, 168),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundColor3 = T.input,
         BackgroundTransparency = 1,
@@ -641,12 +642,13 @@ function UI.build(logoAsset, state)
         CONFIG.MIN_SMOOTH,
         CONFIG.MAX_SMOOTH,
         CONFIG.DEFAULT_SMOOTH,
-        54,
+        52,
         " / " .. tostring(CONFIG.MAX_SMOOTH)
     )
 
-    c.fovCheck = createCheckboxRow(c.aimOptions, "fov", CONFIG.DEFAULT_FOV_ENABLED, 104)
-    c.espCheck = createCheckboxRow(c.aimOptions, "esp", CONFIG.DEFAULT_ESP_ENABLED, 142)
+    c.fovCheck = createCheckboxRow(c.aimOptions, "fov", CONFIG.DEFAULT_FOV_ENABLED, 98)
+    c.espCheck = createCheckboxRow(c.aimOptions, "esp", CONFIG.DEFAULT_ESP_ENABLED, 132)
+    c.wallCheckBox = createCheckboxRow(c.aimOptions, "wall check", CONFIG.DEFAULT_WALL_CHECK, 166)
 
     c.espDistSlider = createSliderRow(
         c.aimOptions,
@@ -654,16 +656,16 @@ function UI.build(logoAsset, state)
         CONFIG.MIN_ESP_DISTANCE,
         CONFIG.MAX_ESP_DISTANCE,
         CONFIG.DEFAULT_ESP_DISTANCE,
-        180,
+        202,
         " st"
     )
 
     c.espHintLabel = UI.new("TextLabel", {
         Size = UDim2.new(1, -24, 0, 14),
-        Position = UDim2.new(0.5, 0, 0, 226),
+        Position = UDim2.new(0.5, 0, 0, 246),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
-        Text = "Chams + Name • FPS Optimized",
+        Text = "Target Lock • Chams + Name • FPS Optimized",
         TextColor3 = T.muted,
         TextTransparency = 1,
         Font = Enum.Font.GothamMedium,
@@ -673,8 +675,8 @@ function UI.build(logoAsset, state)
     })
 
     local bbar = UI.new("Frame", {
-        Size = UDim2.new(1, -48, 0, 46),
-        Position = UDim2.new(0.5, 0, 0, 466),
+        Size = UDim2.new(1, -48, 0, 44),
+        Position = UDim2.new(0.5, 0, 0, 498),
         AnchorPoint = Vector2.new(0.5, 0),
         BackgroundTransparency = 1,
         ZIndex = 11,
@@ -807,8 +809,11 @@ function Menu.new()
         fovEnabled = CONFIG.DEFAULT_FOV_ENABLED,
         smooth = CONFIG.DEFAULT_SMOOTH,
         espEnabled = CONFIG.DEFAULT_ESP_ENABLED,
+        wallCheck = CONFIG.DEFAULT_WALL_CHECK,
         espDistance = CONFIG.DEFAULT_ESP_DISTANCE,
         aimActive = false,
+        lockedPlayer = nil,
+        lockedPart = nil,
         aimOptionsOpen = true,
         listeningFor = nil,
         ignoreNextClick = false,
@@ -849,6 +854,11 @@ function Menu.new()
             end
             self.toastThread = nil
         end)
+    end
+
+    function self.clearLockedTarget()
+        self.lockedPlayer = nil
+        self.lockedPart = nil
     end
 
     function self.applySliderVisual(sliderRow, value, minVal, maxVal, suffix)
@@ -913,6 +923,13 @@ function Menu.new()
             self.setCheckboxVisual(self.ui.fovCheck, self.fovEnabled)
         end
         self.syncFovVisuals()
+    end
+
+    function self.setWallCheckEnabled(enabled)
+        self.wallCheck = enabled and true or false
+        if self.ui then
+            self.setCheckboxVisual(self.ui.wallCheckBox, self.wallCheck)
+        end
     end
 
     function self.clearPlayerEsp(player)
@@ -993,7 +1010,7 @@ function Menu.new()
         end
 
         local character = player.Character
-        if not character then return false end
+        if not character or not character.Parent then return false end
 
         local humanoid = character:FindFirstChildOfClass("Humanoid")
         if not humanoid or humanoid.Health <= 0 then return false end
@@ -1004,40 +1021,121 @@ function Menu.new()
         return true, aimPart, character
     end
 
+    function self.hasLineOfSight(camera, targetPart, enemyCharacter)
+        if not self.wallCheck then return true end
+        if not camera or not targetPart or not workspace then return false end
+
+        local origin = camera.CFrame.Position
+        local direction = targetPart.Position - origin
+        local distance = direction.Magnitude
+        if distance <= 0.001 then return true end
+
+        local ignoreList = {}
+        if Players and Players.LocalPlayer and Players.LocalPlayer.Character then
+            table.insert(ignoreList, Players.LocalPlayer.Character)
+        end
+        if enemyCharacter then
+            table.insert(ignoreList, enemyCharacter)
+        end
+        if self.ui and self.ui.espFolder then
+            table.insert(ignoreList, self.ui.espFolder)
+        end
+
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = ignoreList
+        params.IgnoreWater = true
+
+        local ok, result = pcall(function()
+            return workspace:Raycast(origin, direction, params)
+        end)
+
+        if not ok then
+            return true
+        end
+
+        return result == nil
+    end
+
+    function self.isTargetValid(player, part, camera, referencePos)
+        if not player or not part or not part.Parent then return false end
+        local okEnemy, currentAimPart, enemyChar = self.isEnemy(player)
+        if not okEnemy or not currentAimPart or enemyChar ~= part.Parent then
+            return false
+        end
+
+        local screenPos, onScreen = camera:WorldToViewportPoint(part.Position)
+        if not onScreen or screenPos.Z <= 0 then
+            return false
+        end
+
+        if self.fovEnabled then
+            local dist2D = (Vector2.new(screenPos.X, screenPos.Y) - referencePos).Magnitude
+            if dist2D > self.fov then
+                return false
+            end
+        end
+
+        if not self.hasLineOfSight(camera, part, enemyChar) then
+            return false
+        end
+
+        return true
+    end
+
     function self.getClosestEnemyPart()
         local camera = workspace and workspace.CurrentCamera
-        if not camera or not Players then return nil end
+        if not camera or not Players then return nil, nil end
 
         local referencePos = UserInputService and UserInputService:GetMouseLocation()
             or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
 
+        local bestPlayer = nil
         local bestPart = nil
         local bestDist = math.huge
         local maxRadius = self.fovEnabled and self.fov or math.huge
 
         for _, player in ipairs(Players:GetPlayers()) do
-            local okEnemy, aimPart = self.isEnemy(player)
+            local okEnemy, aimPart, enemyChar = self.isEnemy(player)
             if okEnemy and aimPart then
                 local screenPos, onScreen = camera:WorldToViewportPoint(aimPart.Position)
                 if onScreen and screenPos.Z > 0 then
                     local dist2D = (Vector2.new(screenPos.X, screenPos.Y) - referencePos).Magnitude
                     if dist2D <= maxRadius and dist2D < bestDist then
-                        bestDist = dist2D
-                        bestPart = aimPart
+                        if self.hasLineOfSight(camera, aimPart, enemyChar) then
+                            bestDist = dist2D
+                            bestPlayer = player
+                            bestPart = aimPart
+                        end
                     end
                 end
             end
         end
 
-        return bestPart
+        return bestPlayer, bestPart
     end
 
     function self.stepAimbot()
-        if not self.aimActive or self.listeningFor or self.activeSlider then return end
+        if not self.aimActive or self.listeningFor or self.activeSlider then
+            self.clearLockedTarget()
+            return
+        end
+
         local camera = workspace and workspace.CurrentCamera
         if not camera then return end
 
-        local targetPart = self.getClosestEnemyPart()
+        local referencePos = UserInputService and UserInputService:GetMouseLocation()
+            or Vector2.new(camera.ViewportSize.X * 0.5, camera.ViewportSize.Y * 0.5)
+
+        -- Mantener el objetivo actual mientras sigas apuntando para no cambiar a otro enemigo
+        if not self.isTargetValid(self.lockedPlayer, self.lockedPart, camera, referencePos) then
+            self.clearLockedTarget()
+            local nextPlayer, nextPart = self.getClosestEnemyPart()
+            self.lockedPlayer = nextPlayer
+            self.lockedPart = nextPart
+        end
+
+        local targetPart = self.lockedPart
         if not targetPart then return end
 
         local camPos = camera.CFrame.Position
@@ -1193,6 +1291,7 @@ function Menu.new()
         self.destroyed = true
         self.activeSlider = nil
         self.aimActive = false
+        self.clearLockedTarget()
         self.clearAllEsp()
         for _, conn in ipairs(self.connections) do
             pcall(function() conn:Disconnect() end)
@@ -1225,6 +1324,10 @@ function Menu.new()
 
         self.trackConn(ui.espCheck.button.MouseButton1Click:Connect(function()
             self.setEspEnabled(not self.espEnabled)
+        end))
+
+        self.trackConn(ui.wallCheckBox.button.MouseButton1Click:Connect(function()
+            self.setWallCheckEnabled(not self.wallCheck)
         end))
 
         self.trackConn(ui.fovSlider.hitbox.InputBegan:Connect(function(input)
@@ -1262,6 +1365,7 @@ function Menu.new()
             local matched = extractBindValue(input)
             if matched == self.aimKey then
                 self.aimActive = false
+                self.clearLockedTarget()
             end
         end))
 
@@ -1285,6 +1389,7 @@ function Menu.new()
 
                     if mode == "aim" then
                         self.aimKey = chosen
+                        self.clearLockedTarget()
                         self.setAimOptionsVisible(true)
                         self.notify("Aim Key Updated", "Set to: " .. getInputLabel(chosen), T.green)
                     elseif mode == "toggle" then
@@ -1307,12 +1412,16 @@ function Menu.new()
 
             if matched == self.aimKey then
                 self.aimActive = true
+                self.clearLockedTarget()
             end
         end))
 
         if Players then
             self.trackConn(Players.PlayerRemoving:Connect(function(plr)
                 self.clearPlayerEsp(plr)
+                if plr == self.lockedPlayer then
+                    self.clearLockedTarget()
+                end
                 if plr == Players.LocalPlayer then
                     self.destroy()
                 end
@@ -1418,7 +1527,7 @@ function Menu.new()
                 safeTween(sRow.knobStroke, 0.25, { Transparency = 0 })
             end
 
-            for _, cbRow in ipairs({ ui.fovCheck, ui.espCheck }) do
+            for _, cbRow in ipairs({ ui.fovCheck, ui.espCheck, ui.wallCheckBox }) do
                 safeTween(cbRow.button, 0.25, { BackgroundTransparency = 0 })
                 safeTween(cbRow.buttonStroke, 0.25, { Transparency = 0 })
                 safeTween(cbRow.box, 0.25, { BackgroundTransparency = 0 })
@@ -1446,6 +1555,7 @@ function Menu.new()
         self.setEspDistance(self.espDistance)
         self.setFovEnabled(self.fovEnabled)
         self.setEspEnabled(self.espEnabled)
+        self.setWallCheckEnabled(self.wallCheck)
         self.setupEvents()
         self.playIntro()
     end
